@@ -40,7 +40,7 @@
     <div class="note" id="note" role="status"></div>
     <div id="msgs"></div>
     <div id="prev" hidden></div>
-    <form id="send"><button type="button" id="att" title="Send a picture or short video">＋</button><input type="file" id="file" accept="image/*,video/*" hidden><input id="txt" maxlength="500" autocomplete="off" placeholder="Message…"><button class="sb">Send</button></form>
+    <form id="send"><button type="button" id="att" title="Send a picture or short video">＋</button><input type="file" id="file" accept="image/*,video/*" hidden><button type="button" id="voiceNote" title="Record a voice message" aria-label="Record voice message">🎙</button><input id="txt" maxlength="500" autocomplete="off" placeholder="Message…"><button class="sb">Send</button></form>
   </section>
   <aside class="mem" id="mem"></aside>
 </div>
@@ -162,7 +162,12 @@
   form#send { display:flex; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:var(--bg2); }
   form#send input#txt { margin:0; flex:1; }
   #att { width:44px; border-radius:8px; border:1px solid var(--line); background:var(--bg1); font-size:22px; }
-  #att:hover { border-color:var(--acc2); }
+  #att:hover, #voiceNote:hover { border-color:var(--acc2); }
+  #voiceNote { width:44px; flex:0 0 44px; border-radius:8px; border:1px solid var(--line); background:var(--bg1); font-size:19px; }
+  #voiceNote.recording { background:#9b2525; border-color:#ff7777; color:#fff; animation:voicePulse 1s infinite; }
+  @keyframes voicePulse { 50% { opacity:.55; } }
+  .voice-player { display:block; width:min(300px,100%); max-width:100%; margin-top:8px; }
+  .voice-label { color:var(--mut); font-size:13px; margin-top:4px; }
   .sb { background:linear-gradient(90deg,var(--acc),var(--acc2)); color:#000; border:0; border-radius:8px; padding:0 22px; font:800 15px Orbitron, sans-serif; }
   .mrow { display:flex; align-items:center; gap:10px; width:100%; background:none; border:0; border-radius:8px; padding:5px 6px; text-align:left; }
   .mrow:hover { background:var(--bg3); }
@@ -242,6 +247,7 @@
   .server-chat-send{display:flex;gap:7px}
   .server-chat-send input{margin:0;min-width:0;flex:1}
   .server-chat-send button{background:var(--acc);color:#090511;border:0;font-weight:800}
+  .server-voice-message{display:grid;gap:5px;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;max-width:300px}.server-voice-message audio{max-width:100%;width:260px}.server-chat-send #svvoice{background:var(--bg2);color:var(--fg);border:1px solid var(--line)}
   .server-layout{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px}
   .server-channel-side{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg0);min-width:0}
   .server-channel-side h4{margin:4px 0 10px}.server-channel-list{display:grid;gap:5px}
@@ -734,6 +740,41 @@ function shrink(f) {
   });
 }
 $('att').onclick = () => $('file').click();
+
+let porchRecorder = null, porchRecordStream = null, porchRecordParts = [], porchRecordStarted = 0, porchRecordTimer = null;
+const voiceBtn = $('voiceNote');
+voiceBtn.onclick = async () => {
+  if (porchRecorder && porchRecorder.state === 'recording') {
+    porchRecorder.stop(); voiceBtn.classList.remove('recording'); voiceBtn.textContent = '🎙'; voiceBtn.title = 'Record a voice message'; clearInterval(porchRecordTimer); return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return say('Voice messages are not supported in this browser.');
+  try {
+    if (pend) return say('Send or remove the current attachment first.');
+    porchRecordStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const preferred = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+    porchRecorder = new MediaRecorder(porchRecordStream, preferred ? {mimeType:preferred} : undefined);
+    porchRecordParts = []; porchRecordStarted = Date.now();
+    porchRecorder.ondataavailable = e => { if (e.data && e.data.size) porchRecordParts.push(e.data); };
+    porchRecorder.onerror = () => say('Recording failed. Please try again.');
+    porchRecorder.onstop = async () => {
+      clearInterval(porchRecordTimer);
+      if (porchRecordStream) porchRecordStream.getTracks().forEach(t=>t.stop()); porchRecordStream = null;
+      const duration = (Date.now()-porchRecordStarted)/1000;
+      try {
+        const blob = new Blob(porchRecordParts, {type:porchRecorder.mimeType || 'audio/webm'});
+        if (blob.size < 1200) { say('That recording was too short. Try again.'); return; }
+        if (blob.size > 850000) { say('Voice messages must be under about 45 seconds. Please record a shorter message.'); return; }
+        pend = {audio:await readURL(blob), duration}; showPrev(); say('Voice message ready. Press Send to share it.');
+      } catch (err) { say('Could not prepare that voice message.'); }
+      finally { porchRecorder = null; porchRecordParts = []; }
+    };
+    porchRecorder.start(250); voiceBtn.classList.add('recording'); voiceBtn.textContent = '■'; voiceBtn.title = 'Stop recording'; say('Recording… press ■ to stop.');
+    porchRecordTimer = setInterval(() => { const sec=Math.floor((Date.now()-porchRecordStarted)/1000); voiceBtn.title='Stop recording · '+sec+'s'; if(sec>=45 && porchRecorder?.state==='recording') voiceBtn.click(); },500);
+  } catch (err) {
+    if (porchRecordStream) porchRecordStream.getTracks().forEach(t=>t.stop()); porchRecordStream=null;
+    say('Microphone permission was blocked. Allow microphone access for Porch and try again.');
+  }
+};
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
@@ -749,7 +790,7 @@ function showPrev() {
   const p = $('prev'); p.innerHTML = '';
   if (!pend) { p.hidden = true; return; }
   p.hidden = false;
-  if (pend.img) { const i = h('img'); i.src = pend.img; p.appendChild(i); } else p.appendChild(h('span', '', '🎞 Short video ready to send'));
+  if (pend.img) { const i = h('img'); i.src = pend.img; p.appendChild(i); } else if (pend.audio) p.appendChild(h('span','','🎙 Voice message ready · '+Math.round(pend.duration||0)+' sec')); else p.appendChild(h('span', '', '🎞 Short video ready to send'));
   const x = h('button', '', '✕'); x.type = 'button'; x.onclick = () => { pend = null; showPrev(); }; p.appendChild(x);
 }
 function sendChunks(c, url, mid, n) {
@@ -759,8 +800,48 @@ function sendChunks(c, url, mid, n) {
     shout(c.topic + '/v', { mid, i, n, d });
   }, i * 40);
 }
+function sendAudioChunks(c, dataUrl, mid, n) {
+  c.adone[mid] = dataUrl;
+  if (c === cur) draw();
+  for (let i = 0; i < n; i++) {
+    const raw = dataUrl.slice(i * 60000, (i + 1) * 60000);
+    Promise.resolve(c.kind === 'f' ? SEA.encrypt(raw, c.secret) : raw).then(d => {
+      const packet = { mid, i, n, d, kind: 'audio' };
+      c.node.get(mid).get('audioChunks').get(String(i)).put(packet);
+      shout(c.topic + '/v', packet);
+    }).catch(() => {});
+  }
+}
+async function loadAudioChunks(c, mid, n) {
+  if (!c || !mid || !n || c.adone[mid]) return;
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    let packet = null;
+    for (let attempt = 0; attempt < 10 && !packet; attempt++) {
+      packet = await once(c.node.get(mid).get('audioChunks').get(String(i)));
+      if (!packet) await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    if (!packet || typeof packet.d !== 'string') return;
+    const raw = c.kind === 'f' ? await SEA.decrypt(packet.d, c.secret) : packet.d;
+    if (typeof raw !== 'string') return;
+    parts[i] = raw;
+  }
+  c.adone[mid] = parts.join('');
+  if (c === cur) draw();
+}
 function gotChunk(c, p) {
   if (!p || !p.mid || !p.n) return;
+  if (p.kind === 'audio') {
+    const key = 'audio:' + p.mid;
+    const o = c.vparts[key] || (c.vparts[key] = { n: p.n, got: {}, cnt: 0 });
+    if (o.got[p.i] !== undefined) return;
+    Promise.resolve(c.kind === 'f' ? SEA.decrypt(p.d, c.secret) : p.d).then(d => {
+      if (typeof d !== 'string' || o.got[p.i] !== undefined) return;
+      o.got[p.i] = d; o.cnt++;
+      if (o.cnt === o.n) { c.adone[p.mid] = Array.from({length:o.n},(_,i)=>o.got[i]).join(''); delete c.vparts[key]; if (c === cur) draw(); }
+    });
+    return;
+  }
   const o = c.vparts[p.mid] || (c.vparts[p.mid] = { n: p.n, got: {}, cnt: 0 });
   if (o.got[p.i] !== undefined) return;
   Promise.resolve(c.kind === 'f' ? SEA.decrypt(p.d, c.secret) : p.d).then(d => {
@@ -834,13 +915,13 @@ async function ingest(c, m) {
       return;
     }
     let data;
-    if (c.kind === 'g') { if (typeof v !== 'object' || v.t !== m.t || v.ts !== m.ts || v.img !== m.img || v.vm !== m.vm) return; data = v; }
+    if (c.kind === 'g') { if (typeof v !== 'object' || v.t !== m.t || v.ts !== m.ts || v.img !== m.img || v.vm !== m.vm || v.am !== m.am) return; data = v; }
     else { data = await SEA.decrypt(v, c.secret); if (!data || typeof data.t !== 'string') return; }   // only the two friends can read it
     const have = m.cid && c.cids.get(m.cid);
-    if (have) { have.pending = false; have.failed = false; if (data.ts) have.ts = data.ts; if (typeof data.t==='string') have.t = data.t; if(data.img)have.img=data.img; if(data.vm)have.vm=data.vm; }
+    if (have) { have.pending = false; have.failed = false; if (data.ts) have.ts = data.ts; if (typeof data.t==='string') have.t = data.t; if(data.img)have.img=data.img; if(data.vm)have.vm=data.vm; if(data.am)have.am=data.am; }
     else {
       const mine = m.pub === ME.pub;
-      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
+      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, am: data.am, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
       if (item.cid) c.cids.set(item.cid, item);
       c.list.push(item);
       if (!mine && item.ts > c.joined) {
@@ -848,11 +929,12 @@ async function ingest(c, m) {
         if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) ping();
       }
     }
+    if(data.am){const [audioMid,audioCount]=String(data.am).split('|');loadAudioChunks(c,audioMid,Number(audioCount));}
     renderTabs(); if (c === cur) { clearTimeout(drawTimer); drawTimer = setTimeout(draw, 80); }
   } catch (e) {}
 }
 function mkConv(c) {
-  Object.assign(c, { list: [], cids: new Map(), unread: 0, joined: Date.now(), vparts: {}, vdone: {} });
+  Object.assign(c, { list: [], cids: new Map(), unread: 0, joined: Date.now(), vparts: {}, vdone: {}, adone: {} });
   convs[c.id] = c; subscribe(c); return c;
 }
 
@@ -1001,7 +1083,7 @@ function draw() {
     const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a);
     nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
-    hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not delivered yet… ' : 'sending… ') : '') + new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+    hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not sent… ' : 'sending… ') : (m.sending ? 'sent · saving… ' : (m.failed ? 'history not saved · ' : ''))) + new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
     if (mine && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
@@ -1011,6 +1093,11 @@ function draw() {
       const u = cur.vdone[m.vm.split('|')[0]];
       if (u && /^data:video\//.test(u)) { const v = h('video', 'pic'); v.src = u; v.controls = true; v.playsInline = true; b.appendChild(v); }
       else b.appendChild(h('div', 'vwait', '🎞 Short video. It shows up if you were online when it was sent.'));
+    }
+    if (m.am) {
+      const audioUrl = cur.adone[m.am.split('|')[0]];
+      if (audioUrl && /^data:audio\//.test(audioUrl)) { const player=h('audio','voice-player'); player.controls=true; player.preload='metadata'; player.src=audioUrl; b.appendChild(player); }
+      else b.appendChild(h('div','vwait','🎙 Voice message is syncing… If it does not appear, reopen this chat while online.'));
     }
     if(!m.deleted && !m.pending){ const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
     r.appendChild(b); box.appendChild(r);
@@ -1075,7 +1162,8 @@ $('send').onsubmit = async e => {
   const body = { t, ts: now };
   if (a && a.img) body.img = a.img;
   if (a && a.video) { const n = Math.ceil(a.video.length / 60000); body.vm = cid + '|' + n; c.vdone[cid] = a.video; }
-  const item = { cid, t, ts: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm };
+  if (a && a.audio) body.am = cid + '|' + Math.ceil(a.audio.length / 60000);
+  const item = { cid, t, ts: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm, am: body.am };
   c.cids.set(cid, item); c.list.push(item); draw();
   try {
     let msg;
@@ -1086,20 +1174,29 @@ $('send').onsubmit = async e => {
       const enc = await SEA.encrypt(body, c.secret);
       msg = { pub: ME.pub, sig: await SEA.sign(enc, ME.pair), cid };
     }
-    // Publish to both live transport and durable Gun history.
+    // Fast path: publish to the live chat relay first, then save history in
+    // the background. The sender never waits for a slow Gun acknowledgement.
     shout(c.topic, msg);
-    await new Promise((resolve,reject)=>{
-      let settled=false;
-      const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Message save timed out'));}},12000);
-      c.node.get(cid).put(msg,ack=>{if(settled)return;settled=true;clearTimeout(timer);if(ack&&ack.err)reject(new Error(ack.err));else resolve();});
-    });
-    item.pending=false;item.failed=false;
+    item.pending=false; item.failed=false; item.sending=true;
     if (body.vm) sendChunks(c, a.video, cid, +body.vm.split('|')[1]);
+    if (body.am) sendAudioChunks(c, a.audio, cid, +body.am.split('|')[1]);
     if (c === cur) draw();
+
+    // Durable history is best-effort and must not block the composer/UI.
+    c.node.get(cid).put(msg, ack => {
+      if (ack && ack.err) {
+        item.failed=true; item.sending=false;
+        if (c === cur) draw();
+        say('Sent live, but history could not be saved. Keep Porch open and check your connection.');
+      } else {
+        item.sending=false; item.failed=false;
+        if (c === cur) draw();
+      }
+    });
   } catch(err) {
     item.pending=false;item.failed=true;
     if (c === cur) draw();
-    say('Message could not be saved. Check your connection, then try sending it again.');
+    say('Message could not be prepared or sent. Check your connection and try again.');
   }
 };
 
@@ -1260,10 +1357,14 @@ function openServerHub(){
   const results=b.querySelector('#hubResults'), search=b.querySelector('#hubSearch'), status=b.querySelector('#hubStatus');
   let cache={}, busy=false;
   const render=()=>{if(!results.isConnected)return;const q=search.value.trim().toLowerCase();const rows=Object.values(cache).filter(x=>x&&x.visibility==='public'&&x.id&&(!q||String(x.searchName||x.name||'').toLowerCase().includes(q))).sort((a,c)=>(c.created||0)-(a.created||0));results.innerHTML='';if(!rows.length){results.appendChild(h('div','empty',q?'No matching public servers found.':'No public servers have synced yet. Try Refresh list.'));return;}rows.slice(0,60).forEach(s=>{const row=h('div','public-server-item');if(s.icon){const im=h('img','server-icon-preview');im.src=s.icon;im.alt='';im.style.cssText='width:38px;height:38px;margin:0';row.appendChild(im);}else row.appendChild(h('div','server-icon',String(s.name||'S').slice(0,1).toUpperCase()));const info=h('div','server-result-name');info.appendChild(h('b','',s.name||'Public server'));info.appendChild(h('small','',`Public · by ${s.ownerName||'Porch user'}`));row.appendChild(info);const join=h('button','primary','Join');join.type='button';join.onclick=()=>joinPublic(s.id);row.appendChild(join);results.appendChild(row);});};
-  const accept=(d,k)=>{if(d&&d.visibility==='public'&&d.id)cache[k]=d;else delete cache[k];render();};
+  const accept=(d,k)=>{if(d&&d.visibility==='public'&&d.id)cache[d.id]=Object.assign({},d,{id:d.id});else if(k)delete cache[k];render();};
   const directory=gun.get('porch-v2-public-directory');
+  const servers=serverRoot();
   directory.map().on(accept);directory.map().once((d,k)=>{if(d&&k)accept(d,k);});
-  async function refresh(){if(busy)return;busy=true;status.textContent='Refreshing public server list…';try{const peers=gun._?.opt?.peers||{};if(Object.keys(peers).length){for(const soul of ['porch-v2-public-directory']){try{gun._.on('out',{'#':'porch_hub_'+randomToken(6),get:{'#':soul}});}catch(e){}}}await new Promise(r=>setTimeout(r,1800));status.textContent='List refreshed.';render();}finally{busy=false;}}
+  // Compatibility fallback for public servers whose directory record was not published.
+  const acceptRoot=(d,k)=>{if(d&&d.id&&d.owner&&!d.deleted&&d.visibility==='public')cache[d.id]=Object.assign({},d,{id:d.id});render();};
+  servers.map().on(acceptRoot);servers.map().once((d,k)=>{if(d&&k)acceptRoot(d,k);});
+  async function refresh(){if(busy)return;busy=true;status.textContent='Refreshing public server list…';try{directory.map().once((d,k)=>{if(d&&k)accept(d,k);});servers.map().once((d,k)=>{if(d&&k)acceptRoot(d,k);});await new Promise(r=>setTimeout(r,2200));status.textContent='Showing public servers received from the relay.';render();}finally{busy=false;}}
   async function joinPublic(id){try{const s=await once(serverRoot().get(id));if(!s||s.deleted||s.visibility!=='public')throw Error('This server is no longer available. Refresh the list.');const ban=await once(serverRoot().get(id).get('bans').get(ME.pub));if(ban&&ban.banned)throw Error('You are banned from this server.');const member={pub:ME.pub,alias:ME.alias,role:s.owner===ME.pub?'owner':'member',joined:Date.now()};await new Promise((resolve,reject)=>user.get('porch').get('servers').get(id).put({joined:member.joined,role:member.role},a=>a&&a.err?reject(Error(a.err)):resolve()));serverRoot().get(id).get('members').get(ME.pub).put(member);porchServers[id]=Object.assign({id},s);activeServer=id;paintServers();b.remove();say('Joined '+s.name+'!');openServerPanel(id);}catch(e){status.textContent=e.message||'Could not join this server.';}}
   search.oninput=render;b.querySelector('#hubRefresh').onclick=refresh;b.querySelector('#hubCreate').onclick=()=>createServerUI();
   b.querySelector('#hubJoin').onclick=()=>redeemInvite(b.querySelector('#hubInvite').value.trim());
@@ -1375,20 +1476,33 @@ async function sendServerMessage(id){
   const t=input.value.trim(); if(!t)return;
   if(!safeChatAllowed(t))return;
   if(t.length>1000)return say('Server messages must be 1,000 characters or less.');
-  const member=await once(serverRoot().get(id).get('members').get(ME.pub));
-  const server=porchServers[id];
-  const ban=await once(serverRoot().get(id).get('bans').get(ME.pub));
-  if(ban&&ban.banned)return say('You are banned from this server.');
-  if(!member && (!server||server.owner!==ME.pub))return say('You are not a member of this server.');
+  // Clear the composer immediately; membership checks and durable relay saving
+  // happen asynchronously so a slow acknowledgement never freezes typing.
+  input.value=''; input.focus();
   const send=$('svchatsend'); if(send)send.disabled=true;
-  const cid=crypto.randomUUID?crypto.randomUUID():randomToken(8), body={serverId:id,cid,t,ts:Date.now()};
+  const cid=crypto.randomUUID?crypto.randomUUID():randomToken(8), ts=Date.now();
   try{
+    const [member,ban]=await Promise.all([
+      once(serverRoot().get(id).get('members').get(ME.pub)),
+      once(serverRoot().get(id).get('bans').get(ME.pub))
+    ]);
+    const server=porchServers[id];
+    if(ban&&ban.banned){input.value=t;return say('You are banned from this server.');}
+    if(!member&&(!server||server.owner!==ME.pub)){input.value=t;return say('You are not a member of this server.');}
+    const body={serverId:id,cid,t,ts};
     const sig=await SEA.sign(body,ME.pair);
     const msg={...body,pub:ME.pub,a:ME.alias,sig};
-    await new Promise((resolve,reject)=>serverRoot().get(id).get('messages').get(cid).put(msg,ack=>ack&&ack.err?reject(new Error(ack.err)):resolve()));
-    input.value='';
-  }catch(e){say('Could not send that server message. Check your connection.');}
-  finally{if(send)send.disabled=false;input.focus();}
+    // Optimistic local echo: show the message before the relay acknowledges it.
+    serverChatCache[id]=serverChatCache[id]||{};
+    serverChatCache[id][cid]={cid,pub:ME.pub,a:ME.alias,t,ts,saving:true};
+    drawServerChat(id);
+    serverRoot().get(id).get('messages').get(cid).put(msg,ack=>{
+      const item=serverChatCache[id]&&serverChatCache[id][cid];
+      if(ack&&ack.err){if(item)item.saveFailed=true;drawServerChat(id);say('Message is visible here, but the server could not confirm saving. Check your connection.');}
+      else if(item){item.saving=false;drawServerChat(id);}
+    });
+  }catch(e){input.value=t;say('Could not send that server message. Check your connection.');}
+  finally{if(send)send.disabled=false;}
 }
 
 async function deleteServerMessage(id,m){
@@ -1401,6 +1515,22 @@ async function deleteServerMessage(id,m){
   }catch(e){say('Could not delete that server message. Check your connection.');}
 }
 
+const serverAudioURLs = {};
+async function loadServerAudio(id,channelId,cid,n){
+  const key=id+':'+channelId+':'+cid;if(serverAudioURLs[key]||!n)return;
+  const chunks=[];
+  for(let i=0;i<n;i++){
+    let packet=null;
+    for(let tries=0;tries<8&&!packet;tries++){packet=await once(channelNode(id,channelId).get(cid).get('audioChunks').get(String(i)));if(!packet)await new Promise(r=>setTimeout(r,350));}
+    if(!packet||typeof packet.d!=='string')return;chunks[i]=packet.d;
+  }
+  const data=chunks.join('');if(!/^data:audio\//.test(data))return;
+  serverAudioURLs[key]=data;if($('svchatlog')&&openServerChatId===id+':'+channelId)drawServerChannelAudio(id,channelId);
+}
+function drawServerChannelAudio(id,channelId){
+  const box=$('svchatlog');if(!box||openServerChatId!==id+':'+channelId)return;
+  box.querySelectorAll('[data-server-audio]').forEach(el=>{const cid=el.getAttribute('data-server-audio'),url=serverAudioURLs[id+':'+channelId+':'+cid];if(url&&!el.querySelector('audio')){const player=document.createElement('audio');player.controls=true;player.preload='metadata';player.src=url;el.appendChild(player);}});
+}
 const serverChannelListeners = new Set();
 let activeServerChannel = 'general';
 function channelNode(id, channelId){return serverRoot().get(id).get('channelMessages').get(channelId);}
@@ -1422,7 +1552,7 @@ async function openServerPanel(id, wantedChannel='general'){
   }
   const channelIds=()=>Object.values(channels).filter(c=>c&&c.id&&!c.deleted).sort((a,b)=>(a.created||0)-(b.created||0)).map(c=>c.id);
   let selected=channels[wantedChannel]&&!channels[wantedChannel].deleted?wantedChannel:channelIds()[0]||'general';
-  const b=serverModal(esc(s.name).toUpperCase(),`<div style="display:flex;gap:12px;align-items:center">${s.icon?'<img class="server-icon-preview" style="margin:0" src="'+s.icon+'" alt="">':'<div class="server-icon" style="width:54px;height:54px;display:grid;place-items:center;font-size:22px">'+esc(s.name.slice(0,1).toUpperCase())+'</div>'}<div><b>${esc(s.name)}</b><p class="mut">${s.visibility==='public'?'🌐 Public server':'🔒 Private server'}</p><small>${owner?'OWNER':'MEMBER'}</small></div></div><div class="btnrow"><button id="svinvite" class="primary">＋ Invite people</button>${owner?'<button id="svrefresh">Refresh members</button><button id="svdelete" class="server-danger">Delete server</button>':''}<button id="svleave" class="server-danger">Leave server</button><button id="svclose">Close</button></div><div class="server-layout"><aside class="server-channel-side"><h4>TEXT CHANNELS</h4><div id="svchannels" class="server-channel-list"></div>${owner?'<div class="server-channel-tools"><button id="svaddchannel" class="primary">＋ Create channel</button></div>':''}<hr><h4>MEMBERS</h4><div id="svmembers" class="server-members">Loading…</div></aside><section class="server-main"><h3 id="svchanneltitle"># ${esc(channels[selected]?.name||'general')}</h3><div class="server-chat-wrap"><div id="svchatlog" class="server-chat-log"><div class="empty">Loading messages…</div></div><form id="svchatform" class="server-chat-send"><input id="svchatinput" maxlength="1000" autocomplete="off" placeholder="Message #${esc(channels[selected]?.name||'general')}"><button id="svchatsend" type="submit">Send</button></form></div></section></div><p class="mut">Channel and member controls are scoped to this server. This prototype uses a public relay, so client-side controls are not secure server-enforced permissions.</p>`);
+  const b=serverModal(esc(s.name).toUpperCase(),`<div style="display:flex;gap:12px;align-items:center">${s.icon?'<img class="server-icon-preview" style="margin:0" src="'+s.icon+'" alt="">':'<div class="server-icon" style="width:54px;height:54px;display:grid;place-items:center;font-size:22px">'+esc(s.name.slice(0,1).toUpperCase())+'</div>'}<div><b>${esc(s.name)}</b><p class="mut">${s.visibility==='public'?'🌐 Public server':'🔒 Private server'}</p><small>${owner?'OWNER':'MEMBER'}</small></div></div><div class="btnrow"><button id="svinvite" class="primary">＋ Invite people</button>${owner?'<button id="svrefresh">Refresh members</button><button id="svdelete" class="server-danger">Delete server</button>':''}<button id="svleave" class="server-danger">Leave server</button><button id="svclose">Close</button></div><div class="server-layout"><aside class="server-channel-side"><h4>TEXT CHANNELS</h4><div id="svchannels" class="server-channel-list"></div>${owner?'<div class="server-channel-tools"><button id="svaddchannel" class="primary">＋ Create channel</button></div>':''}<hr><h4>MEMBERS</h4><div id="svmembers" class="server-members">Loading…</div></aside><section class="server-main"><h3 id="svchanneltitle"># ${esc(channels[selected]?.name||'general')}</h3><div class="server-chat-wrap"><div id="svchatlog" class="server-chat-log"><div class="empty">Loading messages…</div></div><form id="svchatform" class="server-chat-send"><input id="svchatinput" maxlength="1000" autocomplete="off" placeholder="Message #${esc(channels[selected]?.name||'general')}"><button id="svvoice" type="button" title="Record a voice message">🎙</button><button id="svchatsend" type="submit">Send</button></form></div></section></div><p class="mut">Channel and member controls are scoped to this server. This prototype uses a public relay, so client-side controls are not secure server-enforced permissions.</p>`);
   b.classList.add('chatting');
   openServerChatId=id+':'+selected;
   let pendingReplyTo='';
@@ -1430,12 +1560,12 @@ async function openServerPanel(id, wantedChannel='general'){
     const box=b.querySelector('#svchatlog');if(!box||selected!==channelId)return;
     const list=Object.values(serverChatCache[id+':'+channelId]||{}).sort((a,c)=>a.ts-c.ts||a.cid.localeCompare(c.cid));box.innerHTML='';
     if(!list.length){box.appendChild(h('div','empty','No messages yet. Start the conversation!'));return;}
-    list.slice(-250).forEach(m=>{const row=h('div','server-chat-msg'+(m.pub===ME.pub?' mine':''));row.appendChild(h('b','',m.a||'User'));row.appendChild(h('time','',new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));if(m.replyTo){const quoted=list.find(x=>x.cid===m.replyTo);row.appendChild(h('div','server-pinned','↳ Replying to '+(quoted?quoted.a:'a message')));}if(m.pinned&&!m.deleted)row.appendChild(h('div','server-pinned','📌 Pinned message'));row.appendChild(h('p',m.deleted?'deleted-note':'',m.deleted?'Message deleted':m.t));if(!m.deleted){const tools=h('div','server-msg-tools');const reply=h('button','','↩ Reply');reply.type='button';reply.onclick=()=>{pendingReplyTo=m.cid;const input=b.querySelector('#svchatinput');input.placeholder='Replying to '+m.a+' — write a message…';input.focus();};tools.appendChild(reply);if(m.pub===ME.pub){const pin=h('button','',m.pinned?'Unpin':'📌 Pin');pin.type='button';pin.onclick=()=>setChannelPinned(id,channelId,m,!m.pinned);tools.appendChild(pin);}if(m.pub===ME.pub){const del=h('button','server-delete','Delete');del.type='button';del.onclick=()=>deleteChannelMessage(id,channelId,m);tools.appendChild(del);}row.appendChild(tools);const reacts=h('div','server-reactions');['👍','❤️','😂','🎉'].forEach(emoji=>{const rb=h('button','',emoji);rb.type='button';rb.onclick=()=>toggleChannelReaction(id,channelId,m.cid,emoji);reacts.appendChild(rb);});row.appendChild(reacts);refreshChannelReactions(id,channelId,m.cid,reacts);}box.appendChild(row);});box.scrollTop=box.scrollHeight;
+    list.slice(-250).forEach(m=>{const row=h('div','server-chat-msg'+(m.pub===ME.pub?' mine':''));row.appendChild(h('b','',m.a||'User'));row.appendChild(h('time','',new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));if(m.replyTo){const quoted=list.find(x=>x.cid===m.replyTo);row.appendChild(h('div','server-pinned','↳ Replying to '+(quoted?quoted.a:'a message')));}if(m.pinned&&!m.deleted)row.appendChild(h('div','server-pinned','📌 Pinned message'));if(m.deleted)row.appendChild(h('p','deleted-note','Message deleted'));else if(m.am){const audioBox=h('div','server-voice-message');audioBox.setAttribute('data-server-audio',m.cid);audioBox.appendChild(h('span','','🎙 Voice message'));const url=serverAudioURLs[id+':'+channelId+':'+m.cid];if(url){const player=document.createElement('audio');player.controls=true;player.preload='metadata';player.src=url;audioBox.appendChild(player);}else{audioBox.appendChild(h('small','mut','Loading audio…'));loadServerAudio(id,channelId,m.cid,m.am.n);}row.appendChild(audioBox);}else row.appendChild(h('p','',m.t||''));if(!m.deleted){const tools=h('div','server-msg-tools');const reply=h('button','','↩ Reply');reply.type='button';reply.onclick=()=>{pendingReplyTo=m.cid;const input=b.querySelector('#svchatinput');input.placeholder='Replying to '+m.a+' — write a message…';input.focus();};tools.appendChild(reply);if(m.pub===ME.pub){const pin=h('button','',m.pinned?'Unpin':'📌 Pin');pin.type='button';pin.onclick=()=>setChannelPinned(id,channelId,m,!m.pinned);tools.appendChild(pin);}if(m.pub===ME.pub){const del=h('button','server-delete','Delete');del.type='button';del.onclick=()=>deleteChannelMessage(id,channelId,m);tools.appendChild(del);}row.appendChild(tools);const reacts=h('div','server-reactions');['👍','❤️','😂','🎉'].forEach(emoji=>{const rb=h('button','',emoji);rb.type='button';rb.onclick=()=>toggleChannelReaction(id,channelId,m.cid,emoji);reacts.appendChild(rb);});row.appendChild(reacts);refreshChannelReactions(id,channelId,m.cid,reacts);}box.appendChild(row);});box.scrollTop=box.scrollHeight;
   }
   function startChannel(channelId){
     const key=id+':'+channelId;if(serverChannelListeners.has(key))return;serverChannelListeners.add(key);serverChatCache[key]={};
     const messages=channelNode(id,channelId);
-    const ingestChannel=async(m)=>{if(!m||!m.sig||!m.pub||!m.cid||m.serverId!==id||m.channelId!==channelId)return;try{const body=await SEA.verify(m.sig,m.pub);if(!body||body.serverId!==id||body.channelId!==channelId||body.cid!==m.cid)return;if(body.deleted===true)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),deleted:true,ts:Number(body.ts)||Date.now()};else if(body.t===m.t&&body.ts===m.ts)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),t:String(m.t).slice(0,1000),ts:Number(m.ts)||Date.now(),replyTo:body.replyTo||'',pinned:!!body.pinned};drawChannelMessages(channelId);}catch(e){}};
+    const ingestChannel=async(m)=>{if(!m||!m.sig||!m.pub||!m.cid||m.serverId!==id||m.channelId!==channelId)return;try{const body=await SEA.verify(m.sig,m.pub);if(!body||body.serverId!==id||body.channelId!==channelId||body.cid!==m.cid)return;if(body.deleted===true)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),deleted:true,ts:Number(body.ts)||Date.now()};else if(body.ts===m.ts&&((body.am&&m.am&&body.am.n===m.am.n)||(typeof body.t==='string'&&body.t===m.t)))serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),t:String(body.t||'').slice(0,1000),am:body.am||null,ts:Number(m.ts)||Date.now(),replyTo:body.replyTo||'',pinned:!!body.pinned};drawChannelMessages(channelId);}catch(e){}};
     messages.map().on(m=>ingestChannel(m));
     messages.map().once(m=>{if(m)ingestChannel(m);});
     porchTrackSoul(messages._?.get);
@@ -1446,7 +1576,18 @@ async function openServerPanel(id, wantedChannel='general'){
   b.querySelector('#svinvite').onclick=()=>createInviteUI(id);b.querySelector('#svclose').onclick=()=>{$('modal').hidden=true;openServerChatId='';};
   b.querySelector('#svleave').onclick=async()=>{if(!confirm('Leave '+s.name+'? You can rejoin later if it is public or you get another invite.'))return;if(owner){const members=await once(serverRoot().get(id).get('members'))||{};const next=Object.entries(members).filter(([pub,m])=>pub!==ME.pub&&m&&m.pub).sort((a,c)=>(a[1].joined||0)-(c[1].joined||0))[0];if(next){const [nextPub,nextMember]=next;serverRoot().get(id).get('owner').put(nextPub);serverRoot().get(id).get('members').get(nextPub).put({...nextMember,role:'owner'});serverRoot().get(id).get('ownerName').put(nextMember.alias||'Porch user');}else{if(!confirm('You are the last member. Leaving will delete this server. Continue?'))return;s.deleted=true;serverRoot().get(id).get('deleted').put({by:ME.pub,at:Date.now()});serverRoot().get(id).get('owner').put(null);gun.get('porch-v2-public-directory').get(id).put(null);}}serverRoot().get(id).get('members').get(ME.pub).put(null);user.get('porch').get('servers').get(id).put(null);delete porchServers[id];activeServer='';paintServers();$('modal').hidden=true;openServerChatId='';say(owner?'You left the server. Ownership was transferred to the next member.':'You left the server.');};
   if(owner)b.querySelector('#svdelete').onclick=()=>{if(!confirm('Delete '+s.name+' for everyone? This cannot be undone.'))return;s.deleted=true;serverRoot().get(id).get('deleted').put({by:ME.pub,at:Date.now()});serverRoot().get(id).get('owner').put(null);gun.get('porch-v2-public-directory').get(id).put(null);user.get('porch').get('servers').get(id).put(null);delete porchServers[id];activeServer='';paintServers();$('modal').hidden=true;openServerChatId='';say('Server deletion requested.');};
-  b.querySelector('#svchatform').onsubmit=async e=>{e.preventDefault();const input=b.querySelector('#svchatinput'),t=input.value.trim();if(!t)return;if(!safeChatAllowed(t))return;if(t.length>1000)return say('Messages must be 1,000 characters or less.');const cid=randomToken(10),body={serverId:id,channelId:selected,cid,t,ts:Date.now(),replyTo:pendingReplyTo||'',pinned:false};try{const sig=await SEA.sign(body,ME.pair);const msg={...body,pub:ME.pub,a:ME.alias,sig};await new Promise((resolve,reject)=>channelNode(id,selected).get(cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));input.value='';pendingReplyTo='';input.placeholder='Message #'+channels[selected].name;}catch(e){say('Could not send the channel message.');}};
+  let serverRecorder=null,serverStream=null,serverParts=[];
+  async function sendServerVoice(blob){
+    if(blob.size>350000)return say('Voice messages in server channels must be under about 20 seconds. Please record a shorter one.');
+    const cid=randomToken(10),ts=Date.now(),dataUrl=await readURL(blob),count=Math.ceil(dataUrl.length/50000),body={serverId:id,channelId:selected,cid,ts,am:{n:count}};
+    const sig=await SEA.sign(body,ME.pair),msg={...body,pub:ME.pub,a:ME.alias,sig},key=id+':'+selected;
+    serverChatCache[key]=serverChatCache[key]||{};serverChatCache[key][cid]={cid,pub:ME.pub,a:ME.alias,am:{n:count},ts};drawChannelMessages(selected);
+    channelNode(id,selected).get(cid).put(msg);
+    for(let i=0;i<count;i++){const packet={i,n:count,d:dataUrl.slice(i*50000,(i+1)*50000)};channelNode(id,selected).get(cid).get('audioChunks').get(String(i)).put(packet);}
+    say('Voice message sent.');
+  }
+  b.querySelector('#svvoice').onclick=async()=>{const btn=b.querySelector('#svvoice');if(serverRecorder&&serverRecorder.state==='recording'){serverRecorder.stop();btn.textContent='🎙';btn.disabled=true;return;}try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return say('Voice recording is not supported on this device/browser.');serverStream=await navigator.mediaDevices.getUserMedia({audio:true});serverParts=[];const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));serverRecorder=new MediaRecorder(serverStream,mime?{mimeType:mime}:undefined);serverRecorder.ondataavailable=e=>{if(e.data&&e.data.size)serverParts.push(e.data);};serverRecorder.onstop=async()=>{try{const blob=new Blob(serverParts,{type:serverRecorder.mimeType||'audio/webm'});if(blob.size<1200)return say('That recording was too short.');await sendServerVoice(blob);}catch(e){say('Could not send that voice message.');}finally{if(serverStream)serverStream.getTracks().forEach(t=>t.stop());serverStream=null;serverRecorder=null;serverParts=[];btn.disabled=false;btn.textContent='🎙';}};serverRecorder.start(250);btn.textContent='■';say('Recording server voice message… press ■ to stop.');}catch(e){if(serverStream)serverStream.getTracks().forEach(t=>t.stop());serverStream=null;say('Allow microphone access to record a voice message.');}};
+  b.querySelector('#svchatform').onsubmit=async e=>{e.preventDefault();const input=b.querySelector('#svchatinput'),t=input.value.trim();if(!t)return;if(!safeChatAllowed(t))return;if(t.length>1000)return say('Messages must be 1,000 characters or less.');const cid=randomToken(10),ts=Date.now(),body={serverId:id,channelId:selected,cid,t,ts,replyTo:pendingReplyTo||'',pinned:false};try{const sig=await SEA.sign(body,ME.pair),msg={...body,pub:ME.pub,a:ME.alias,sig},key=id+':'+selected;serverChatCache[key]=serverChatCache[key]||{};serverChatCache[key][cid]={cid,pub:ME.pub,a:ME.alias,t,ts,replyTo:body.replyTo};drawChannelMessages(selected);input.value='';pendingReplyTo='';input.placeholder='Message #'+channels[selected].name;channelNode(id,selected).get(cid).put(msg,ack=>{if(ack&&ack.err)say('Message may not have synced. Check your connection.');});}catch(e){say('Could not send the channel message.');}};
   if(owner){b.querySelector('#svaddchannel').onclick=()=>{const name=prompt('New text channel name (letters, numbers, hyphens):');if(!name)return;const clean=name.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Enter a valid channel name.');if(channelIds().some(cid=>channels[cid].name===clean))return say('That channel already exists.');const cid=randomToken(8);const c={id:cid,name:clean,created:Date.now(),createdBy:ME.pub};channels[cid]=c;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);};
     b.querySelector('#svchannels').addEventListener('contextmenu',e=>{const btn=e.target.closest('button');if(!btn)return;e.preventDefault();const cid=channelIds().find(x=>btn.textContent==='# '+channels[x].name);if(!cid)return;const c=channels[cid];const action=prompt('Type R to rename this channel, or D to delete it.');if(!action)return;if(action.toLowerCase()==='r'){const v=prompt('New channel name:',c.name);if(!v)return;const clean=v.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Invalid channel name.');c.name=clean;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);}else if(action.toLowerCase()==='d'){if(channelIds().length<=1)return say('A server must keep at least one text channel.');if(!confirm('Delete #'+c.name+' and its channel history?'))return;c.deleted=true;serverRoot().get(id).get('channels').get(cid).put({deleted:true,deletedAt:Date.now()});if(selected===cid)selected=channelIds().find(x=>x!==cid)||'general';openServerPanel(id,selected);}});
   }
