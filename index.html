@@ -233,6 +233,7 @@
   .server-icon-preview{width:68px;height:68px;border-radius:18px;object-fit:cover;background:var(--bg3);border:1px solid var(--line);display:block;margin:8px 0}
   .server-members{display:grid;gap:7px;margin-top:10px}.server-member{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:9px}.server-member .member-name{flex:1;min-width:0}.server-member button{padding:5px 9px}
 
+  .bot-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--acc);color:#080510;font-size:10px;font-weight:800;vertical-align:middle}.bot-intro{color:var(--mut);font-size:14px;margin:0 0 8px}
   .server-chat-wrap{display:flex;flex-direction:column;gap:8px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg0);padding:10px;min-height:300px}
   .server-chat-log{height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
   .server-chat-msg{padding:7px 9px;border-radius:9px;background:var(--bg2);overflow-wrap:anywhere}
@@ -356,25 +357,66 @@ const h53 = (str) => {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 };
-const mq = [], handlers = new Map();
+const mq = [], handlers = new Map(), historyHandlers = new Map();
+const mqOutbox = ls.get('porch_mqtt_outbox', []);
+function flushMqOutbox(){
+  const client=mq.find(c=>c.connected);
+  if(!client||!mqOutbox.length)return;
+  const item=mqOutbox[0];
+  client.publish(item.topic,item.payload,{qos:1,retain:true},err=>{
+    if(err)return;
+    const i=mqOutbox.indexOf(item);
+    if(i>=0)mqOutbox.splice(i,1);
+    ls.set('porch_mqtt_outbox',mqOutbox);
+    if(mqOutbox.length)flushMqOutbox();
+  });
+}
+
 if (typeof mqtt !== 'undefined') {
   ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'].forEach(url => {
     try {
       const cl = mqtt.connect(url, { clientId: 'porch_' + Math.random().toString(16).slice(2, 10), clean: true, reconnectPeriod: 3000, connectTimeout: 10000 });
       let up = false;
-      cl.on('connect', () => { if (!up) { up = true; mqUp++; } netUi(); handlers.forEach((_, t) => cl.subscribe(t)); });
+      cl.on('connect', () => {
+        if (!up) { up = true; mqUp++; }
+        netUi();
+        handlers.forEach((_, t) => cl.subscribe(t));
+        historyHandlers.forEach((_, prefix) => cl.subscribe(prefix + '#'));
+        flushMqOutbox();
+      });
       cl.on('close', () => { if (up) { up = false; mqUp--; } netUi(); });
       cl.on('error', () => {});
       cl.on('message', (topic, payload) => {
-        const h = handlers.get(topic); if (!h) return;
-        try { h(JSON.parse(payload.toString())); } catch (e) {}
+        let data;
+        try { data = JSON.parse(payload.toString()); } catch (e) { return; }
+        const exact = handlers.get(topic);
+        if (exact) { try { exact(data); } catch (e) {} }
+        historyHandlers.forEach((fn, prefix) => {
+          if (topic.startsWith(prefix)) { try { fn(data); } catch (e) {} }
+        });
       });
       mq.push(cl);
     } catch (e) {}
   });
 }
 function listen(topic, fn) { handlers.set(topic, fn); mq.forEach(c => { if (c.connected) c.subscribe(topic); }); }
-function shout(topic, obj) { const j = JSON.stringify(obj); mq.forEach(c => { if (c.connected) c.publish(topic, j); }); }
+function listenHistory(prefix, fn) {
+  historyHandlers.set(prefix, fn);
+  mq.forEach(c => { if (c.connected) c.subscribe(prefix + '#'); });
+}
+function shout(topic, obj) {
+  const j = JSON.stringify(obj);
+  mq.forEach(c => { if (c.connected) c.publish(topic, j); });
+}
+// Every message also gets its own retained MQTT topic. New/reconnecting clients
+// receive the shared message history instead of relying only on a live publish.
+function shoutHistory(topic, obj) {
+  const j = JSON.stringify(obj);
+  mqOutbox.push({topic,payload:j,queuedAt:Date.now()});
+  if(mqOutbox.length>500)mqOutbox.splice(0,mqOutbox.length-500);
+  ls.set('porch_mqtt_outbox',mqOutbox);
+  flushMqOutbox();
+}
 const inboxTopic = pub => 'porch-v1/inbox/' + h53(pub);
 
 // ---- sign up / log in (and remembered login)
@@ -894,6 +936,7 @@ function subscribe(c) {
   c.node.map().on((m, id) => ingest(c, m));      // live updates (Gun)
   c.node.map().once((m, id) => { if(m && id) ingest(c,m); }); // initial history snapshot
   listen(c.topic, m => ingest(c, m));            // instant (MQTT)
+  listenHistory(c.topic + '/m/', m => ingest(c, m)); // retained cross-device history
   listen(c.topic + '/v', p => gotChunk(c, p));   // short videos (live only)
   porchRefreshSharedData();
 }
@@ -1096,21 +1139,32 @@ function renderReqs() {
 
 // ---- UI
 function switchTo(id) {
-  cur = convs[id]; if (!cur) return; cur.unread = 0;
-  $('title').textContent = cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name;
-  $('ctopic').textContent = cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept');
+  if (id === 'bot:porch' && !convs['bot:porch']) ensurePorchBot();
+  const next = convs[id];
+  if (!next) { say('That chat is not available.'); return; }
+  cur = next; cur.unread = 0;
+  $('title').textContent = cur.kind === 'bot' ? '🤖 Porch Bot' : (cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name);
+  $('ctopic').textContent = cur.kind === 'bot' ? 'Automated helper · commands: /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept'));
   $('voiceCall').hidden = !(cur.kind==='f' && cur.mutual);
-  $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
+  $('txt').placeholder = cur.kind === 'bot' ? 'Message Porch Bot…' : (cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name);
+  $('txt').disabled = false;
+  $('send').hidden = false;
   renderTabs(); draw(); closeDrawers();
+}
+function openPorchBot() {
+  if (!ME) { say('Please log in first.'); return; }
+  ensurePorchBot();
+  switchTo('bot:porch');
 }
 function renderTabs() {
   const g = $('chans'), d = $('dms'); g.innerHTML = ''; d.innerHTML = '';
   Object.values(convs).forEach(c => {
     const b = h('button', 'ch' + (c === cur ? ' on' : ''));
     if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name + (c.mutual ? '' : ' (pending)'))); }
+    else if(c.kind==='bot'){b.id='porchBotChatButton';b.type='button';b.title='Open Porch Bot';b.setAttribute('aria-label','Open Porch Bot chat');b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
     else { b.appendChild(h('span', 'hash', '#')); b.appendChild(h('span', 'nm', c.name.toLowerCase())); }
     if (c.unread) b.appendChild(h('span', 'badge', c.unread));
-    b.onclick = () => switchTo(c.id);
+    b.onclick = c.kind === 'bot' ? (e) => { e.preventDefault(); e.stopPropagation(); openPorchBot(); } : () => switchTo(c.id);
     (c.kind === 'g' ? g : d).appendChild(b);
   });
   if (!d.children.length) d.appendChild(h('small', '', 'No friends yet. Tap + to add one.'));
@@ -1134,17 +1188,17 @@ function draw() {
   cur.list.sort((a, b) => a.ts - b.ts || String(a.cid).localeCompare(String(b.cid)));
   const box = $('msgs'); box.innerHTML = '';
   const shown = cur.list.slice(-200);
-  if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
-    : 'This is the start of your private chat with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' They will see your request when they next open Porch.')));
+  if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'bot' ? 'Porch Bot is ready. Type /help to get started.' : (cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
+    : 'This is the start of your private chat with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' They will see your request when they next open Porch.'))));
   shown.forEach(m => {
     const mine = m.pub === ME.pub, ment = !mine && mentions(m.t);
     const r = h('div', 'msg' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (m.pending ? ' pending' : ''));
-    const av=avatar(m.a,'',m.pub); av.style.cursor='pointer'; av.onclick=()=>showProfile(m.pub,m.a,mine); r.appendChild(av);
+    const av=avatar(m.a,'',m.pub); if(m.pub!=='porch-bot'){av.style.cursor='pointer';av.onclick=()=>showProfile(m.pub,m.a,mine);} r.appendChild(av);
     const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a);
-    nm.onclick = () => showProfile(m.pub,m.a,mine);
+    if(m.pub!=='porch-bot')nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
     hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not sent… ' : 'sending… ') : (m.sending ? 'sent · saving… ' : (m.failed ? 'history not saved · ' : ''))) + new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
-    if (mine && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
+    if (mine && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
     else if (m.t) b.appendChild(h('p', '', m.t));
@@ -1159,7 +1213,7 @@ function draw() {
       if (audioUrl && /^data:audio\//.test(audioUrl)) { const player=h('audio','voice-player'); player.controls=true; player.preload='metadata'; player.src=audioUrl; b.appendChild(player); }
       else b.appendChild(h('div','vwait','🎙 Voice message is syncing… If it does not appear, reopen this chat while online.'));
     }
-    if(!m.deleted && !m.pending){ const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
+    if(cur.kind!=='bot' && !m.deleted && !m.pending){ const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
     r.appendChild(b); box.appendChild(r);
   });
   box.scrollTop = box.scrollHeight;
@@ -1197,6 +1251,7 @@ async function deleteChatMessage(c,m){
     const msg={pub:ME.pub,a:ME.alias,cid:m.cid,sig:await SEA.sign(body,ME.pair)};
     c.node.get(m.cid).put(msg);
     shout(c.topic,msg);
+    shoutHistory(c.topic + '/m/' + m.cid,msg);
     c.list=c.list.filter(x=>x.cid!==m.cid);
     c.list.push({cid:m.cid,pub:ME.pub,a:ME.alias,ts:body.ts,deleted:true});
     c.cids.delete(m.cid); if(c===cur)draw();
@@ -1218,7 +1273,9 @@ $('send').onsubmit = async e => {
   if ((!t && !pend) || now - last < 400 || !cur) return;
   if(t && !safeChatAllowed(t))return;
   last = now; $('txt').value = ''; t = slash(t);
-  const c = cur, cid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)), a = pend; pend = null; showPrev();
+  const c = cur;
+  if(c.kind==='bot'){sendToPorchBot(c,t);return;}
+  const cid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)), a = pend; pend = null; showPrev();
   const body = { t, ts: now };
   if (a && a.img) body.img = a.img;
   if (a && a.video) { const n = Math.ceil(a.video.length / 60000); body.vm = cid + '|' + n; c.vdone[cid] = a.video; }
@@ -1237,6 +1294,7 @@ $('send').onsubmit = async e => {
     // Fast path: publish to the live chat relay first, then save history in
     // the background. The sender never waits for a slow Gun acknowledgement.
     shout(c.topic, msg);
+    shoutHistory(c.topic + '/m/' + cid, msg);
     item.pending=false; item.failed=false; item.sending=true;
     if (body.vm) sendChunks(c, a.video, cid, +body.vm.split('|')[1]);
     if (body.am) sendAudioChunks(c, a.audio, cid, +body.am.split('|')[1]);
@@ -1288,6 +1346,45 @@ async function endVoiceCall(){if(porchCallId){callNode(porchCallId).get('status'
 $('voiceCall').onclick=startVoiceCall;
 if(ME){} // keeps call handlers independent of login timing
 
+// ---- built-in Porch Bot (local automated helper; not a live ChatGPT connection)
+function botHistoryKey(){return 'porch_bot_history_'+(ME?ME.pub:'guest');}
+function saveBotHistory(c){if(c&&c.kind==='bot')ls.set(botHistoryKey(),c.list.slice(-150));}
+function ensurePorchBot(){
+  if(!ME)return;
+  let c=convs['bot:porch'];
+  if(!c){
+    c={id:'bot:porch',kind:'bot',name:'Porch Bot',list:[],cids:new Map(),unread:0,joined:Date.now(),vparts:{},vdone:{},adone:{}};
+    convs[c.id]=c;
+  }
+  const saved=ls.get(botHistoryKey(),[]);
+  if(!c.list.length&&Array.isArray(saved)){
+    c.list=saved.filter(x=>x&&typeof x.t==='string').slice(-150);
+    c.list.forEach(x=>c.cids.set(x.cid,x));
+  }
+  if(!c.list.length)botSay(c,'Hey! I am Porch Bot 🤖. Type /help to see what I can do.');
+  renderTabs();
+}
+function botSay(c,t){
+  const m={cid:'bot-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),t:String(t),ts:Date.now(),pub:'porch-bot',a:'Porch Bot'};
+  c.list.push(m);c.cids.set(m.cid,m);saveBotHistory(c);if(c===cur)draw();else c.unread=(c.unread||0)+1;renderTabs();
+}
+function porchBotReply(text){
+  const t=String(text||'').trim(), low=t.toLowerCase();
+  if(/^\/(help|commands)\b/.test(low))return 'Commands: /help, /time, /joke, /rules, /about. I can also answer simple greetings.';
+  if(/^\/time\b/.test(low))return 'Your local time is '+new Date().toLocaleString()+'.';
+  if(/^\/joke\b/.test(low))return ['Why did the computer go to the doctor? It had a virus!','Why was the keyboard calm? It had control.','What do computers eat? Microchips!'][Math.floor(Math.random()*3)];
+  if(/^\/rules\b/.test(low))return 'Porch rules: be respectful, do not spam, do not share private information, and report problems to a trusted moderator.';
+  if(/^\/about\b/.test(low))return 'I am Porch Bot, a small built-in automated helper. I am not a live AI assistant and cannot access your private chats.';
+  if(/\b(hi|hello|hey)\b/.test(low))return 'Hey '+ME.alias+'! 👋 What can I help you with? Try /help.';
+  if(/\b(thanks|thank you)\b/.test(low))return 'You are welcome! ✨';
+  return 'I am still a simple bot, so I do not understand that yet. Try /help for my commands.';
+}
+function sendToPorchBot(c,text){
+  const userMsg={cid:'you-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),t:text,ts:Date.now(),pub:ME.pub,a:ME.alias};
+  c.list.push(userMsg);c.cids.set(userMsg.cid,userMsg);saveBotHistory(c);draw();
+  setTimeout(()=>botSay(c,porchBotReply(text)),350);
+}
+
 // ---- logged in
 gun.on('auth', () => {
   ls.set('porch_login_failures', 0);
@@ -1330,6 +1427,7 @@ gun.on('auth', () => {
   const savedGroups = ls.get('porch_groups', []);
   savedGroups.filter(n => !base.some(x => x.toLowerCase() === String(n).toLowerCase())).forEach(joinGroup);
   ls.set('porch_groups', [...base, ...Object.values(convs).filter(c => c.kind === 'g' && !base.some(x => x.toLowerCase() === c.name.toLowerCase())).map(c => c.name)]);
+  ensurePorchBot();
   switchTo('g:general');
   renderTabs();
   renderUser();
@@ -1628,7 +1726,9 @@ async function openServerPanel(id, wantedChannel='general'){
   function startChannel(channelId){
     const key=id+':'+channelId;if(serverChannelListeners.has(key))return;serverChannelListeners.add(key);serverChatCache[key]={};
     const messages=channelNode(id,channelId);
+    const serverTopic='porch-v1/server/'+h53(id+':'+channelId);
     const ingestChannel=async(m)=>{if(!m||!m.sig||!m.pub||!m.cid||m.serverId!==id||m.channelId!==channelId)return;try{const body=await SEA.verify(m.sig,m.pub);if(!body||body.serverId!==id||body.channelId!==channelId||body.cid!==m.cid)return;if(body.deleted===true)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),deleted:true,ts:Number(body.ts)||Date.now()};else if(body.ts===m.ts&&((body.am&&m.am&&body.am.n===m.am.n)||(typeof body.t==='string'&&body.t===m.t)))serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),t:String(body.t||'').slice(0,1000),am:body.am||null,ts:Number(m.ts)||Date.now(),replyTo:body.replyTo||'',pinned:!!body.pinned};drawChannelMessages(channelId);}catch(e){}};
+    listenHistory(serverTopic+'/m/',ingestChannel);
     messages.map().on(m=>ingestChannel(m));
     messages.map().once(m=>{if(m)ingestChannel(m);});
     porchTrackSoul(messages._?.get);
@@ -1645,12 +1745,14 @@ async function openServerPanel(id, wantedChannel='general'){
     const cid=randomToken(10),ts=Date.now(),dataUrl=await readURL(blob),count=Math.ceil(dataUrl.length/50000),body={serverId:id,channelId:selected,cid,ts,am:{n:count}};
     const sig=await SEA.sign(body,ME.pair),msg={...body,pub:ME.pub,a:ME.alias,sig},key=id+':'+selected;
     serverChatCache[key]=serverChatCache[key]||{};serverChatCache[key][cid]={cid,pub:ME.pub,a:ME.alias,am:{n:count},ts};drawChannelMessages(selected);
+    const topic='porch-v1/server/'+h53(id+':'+selected);
+    shout(topic,msg); shoutHistory(topic+'/m/'+cid,msg);
     channelNode(id,selected).get(cid).put(msg);
     for(let i=0;i<count;i++){const packet={i,n:count,d:dataUrl.slice(i*50000,(i+1)*50000)};channelNode(id,selected).get(cid).get('audioChunks').get(String(i)).put(packet);}
     say('Voice message sent.');
   }
   b.querySelector('#svvoice').onclick=async()=>{const btn=b.querySelector('#svvoice');if(serverRecorder&&serverRecorder.state==='recording'){serverRecorder.stop();btn.textContent='🎙';btn.disabled=true;return;}try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return say('Voice recording is not supported on this device/browser.');serverStream=await navigator.mediaDevices.getUserMedia({audio:true});serverParts=[];const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));serverRecorder=new MediaRecorder(serverStream,mime?{mimeType:mime}:undefined);serverRecorder.ondataavailable=e=>{if(e.data&&e.data.size)serverParts.push(e.data);};serverRecorder.onstop=async()=>{try{const blob=new Blob(serverParts,{type:serverRecorder.mimeType||'audio/webm'});if(blob.size<1200)return say('That recording was too short.');await sendServerVoice(blob);}catch(e){say('Could not send that voice message.');}finally{if(serverStream)serverStream.getTracks().forEach(t=>t.stop());serverStream=null;serverRecorder=null;serverParts=[];btn.disabled=false;btn.textContent='🎙';}};serverRecorder.start(250);btn.textContent='■';say('Recording server voice message… press ■ to stop.');}catch(e){if(serverStream)serverStream.getTracks().forEach(t=>t.stop());serverStream=null;say('Allow microphone access to record a voice message.');}};
-  b.querySelector('#svchatform').onsubmit=async e=>{e.preventDefault();const input=b.querySelector('#svchatinput'),t=input.value.trim();if(!t)return;if(!safeChatAllowed(t))return;if(t.length>1000)return say('Messages must be 1,000 characters or less.');const cid=randomToken(10),ts=Date.now(),body={serverId:id,channelId:selected,cid,t,ts,replyTo:pendingReplyTo||'',pinned:false};try{const sig=await SEA.sign(body,ME.pair),msg={...body,pub:ME.pub,a:ME.alias,sig},key=id+':'+selected;serverChatCache[key]=serverChatCache[key]||{};serverChatCache[key][cid]={cid,pub:ME.pub,a:ME.alias,t,ts,replyTo:body.replyTo};drawChannelMessages(selected);input.value='';pendingReplyTo='';input.placeholder='Message #'+channels[selected].name;channelNode(id,selected).get(cid).put(msg,ack=>{if(ack&&ack.err)say('Message may not have synced. Check your connection.');});}catch(e){say('Could not send the channel message.');}};
+  b.querySelector('#svchatform').onsubmit=async e=>{e.preventDefault();const input=b.querySelector('#svchatinput'),t=input.value.trim();if(!t)return;if(!safeChatAllowed(t))return;if(t.length>1000)return say('Messages must be 1,000 characters or less.');const cid=randomToken(10),ts=Date.now(),body={serverId:id,channelId:selected,cid,t,ts,replyTo:pendingReplyTo||'',pinned:false};try{const sig=await SEA.sign(body,ME.pair),msg={...body,pub:ME.pub,a:ME.alias,sig},key=id+':'+selected;serverChatCache[key]=serverChatCache[key]||{};serverChatCache[key][cid]={cid,pub:ME.pub,a:ME.alias,t,ts,replyTo:body.replyTo};drawChannelMessages(selected);input.value='';pendingReplyTo='';input.placeholder='Message #'+channels[selected].name;const topic='porch-v1/server/'+h53(id+':'+selected);shout(topic,msg);shoutHistory(topic+'/m/'+cid,msg);channelNode(id,selected).get(cid).put(msg,ack=>{if(ack&&ack.err)say('Live message sent; database history may not have synced.');});}catch(e){say('Could not send the channel message.');}};
   if(owner){b.querySelector('#svaddchannel').onclick=()=>{const name=prompt('New text channel name (letters, numbers, hyphens):');if(!name)return;const clean=name.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Enter a valid channel name.');if(channelIds().some(cid=>channels[cid].name===clean))return say('That channel already exists.');const cid=randomToken(8);const c={id:cid,name:clean,created:Date.now(),createdBy:ME.pub};channels[cid]=c;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);};
     b.querySelector('#svchannels').addEventListener('contextmenu',e=>{const btn=e.target.closest('button');if(!btn)return;e.preventDefault();const cid=channelIds().find(x=>btn.textContent==='# '+channels[x].name);if(!cid)return;const c=channels[cid];const action=prompt('Type R to rename this channel, or D to delete it.');if(!action)return;if(action.toLowerCase()==='r'){const v=prompt('New channel name:',c.name);if(!v)return;const clean=v.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Invalid channel name.');c.name=clean;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);}else if(action.toLowerCase()==='d'){if(channelIds().length<=1)return say('A server must keep at least one text channel.');if(!confirm('Delete #'+c.name+' and its channel history?'))return;c.deleted=true;serverRoot().get(id).get('channels').get(cid).put({deleted:true,deletedAt:Date.now()});if(selected===cid)selected=channelIds().find(x=>x!==cid)||'general';openServerPanel(id,selected);}});
   }
@@ -1667,9 +1769,9 @@ async function refreshChannelReactions(id,channelId,cid,box){
 }
 async function setChannelPinned(id,channelId,m,pinned){
   if(!m||m.deleted)return;
-  try{const body={serverId:id,channelId,cid:m.cid,t:m.t,ts:m.ts,replyTo:m.replyTo||'',pinned:!!pinned};const msg={...body,pub:m.pub,a:m.a,sig:await SEA.sign(body,ME.pair)};await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));say(pinned?'Message pinned.':'Message unpinned.');}catch(e){say('Could not update the pin.');}
+  try{const body={serverId:id,channelId,cid:m.cid,t:m.t,ts:m.ts,replyTo:m.replyTo||'',pinned:!!pinned};const msg={...body,pub:m.pub,a:m.a,sig:await SEA.sign(body,ME.pair)};const topic='porch-v1/server/'+h53(id+':'+channelId);shout(topic,msg);shoutHistory(topic+'/m/'+m.cid,msg);await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));say(pinned?'Message pinned.':'Message unpinned.');}catch(e){say('Could not update the pin.');}
 }
-async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!confirm('Delete this channel message for everyone?'))return;const body={serverId:id,channelId,cid:m.cid,deleted:true,ts:Date.now()};try{const msg={...body,pub:ME.pub,a:ME.alias,sig:await SEA.sign(body,ME.pair)};await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));const key=id+':'+channelId;serverChatCache[key][m.cid]={cid:m.cid,pub:ME.pub,a:ME.alias,deleted:true,ts:body.ts};if(activeServer===id&&openServerChatId===key){const log=$('svchatlog');if(log){log.innerHTML='';Object.values(serverChatCache[key]).sort((a,b)=>a.ts-b.ts).forEach(x=>{const row=h('div','server-chat-msg');row.appendChild(h('b','',x.a));row.appendChild(h('p','deleted-note','Message deleted'));log.appendChild(row);});}}}catch(e){say('Could not delete that channel message.');}}
+async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!confirm('Delete this channel message for everyone?'))return;const body={serverId:id,channelId,cid:m.cid,deleted:true,ts:Date.now()};try{const msg={...body,pub:ME.pub,a:ME.alias,sig:await SEA.sign(body,ME.pair)};const topic='porch-v1/server/'+h53(id+':'+channelId);shout(topic,msg);shoutHistory(topic+'/m/'+m.cid,msg);await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));const key=id+':'+channelId;serverChatCache[key][m.cid]={cid:m.cid,pub:ME.pub,a:ME.alias,deleted:true,ts:body.ts};if(activeServer===id&&openServerChatId===key){const log=$('svchatlog');if(log){log.innerHTML='';Object.values(serverChatCache[key]).sort((a,b)=>a.ts-b.ts).forEach(x=>{const row=h('div','server-chat-msg');row.appendChild(h('b','',x.a));row.appendChild(h('p','deleted-note','Message deleted'));log.appendChild(row);});}}}catch(e){say('Could not delete that channel message.');}}
 
 $('serverAdd').onclick=createServerUI;
 $('serverAddMobile').onclick=createServerUI;
