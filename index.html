@@ -1,6 +1,6 @@
 <title>Porch</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Paste everything into CodePen's HTML panel. No server needed. -->
+<!-- Porch client prototype. Shared relay features are best-effort; use a trusted backend for production security. -->
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/gun.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/sea.js"></script>
@@ -23,7 +23,7 @@
 </div>
 
 <div id="app" hidden>
-  <nav class="rail"><div class="logo">P</div><button class="ri" id="serverAdd" title="Create or join a private server">＋</button><div id="serverRail" class="server-rail"></div><button class="ri" id="rset" title="Settings">⚙</button></nav>
+  <nav class="rail"><div class="logo">P</div><button class="ri" id="serverAdd" title="Create a server">＋</button><button class="ri" id="serverExplore" title="Explore and join servers">⌕</button><div id="serverRail" class="server-rail"></div><button class="ri" id="rset" title="Settings">⚙</button></nav>
   <aside class="side" id="side">
     <div class="shead"><b>PORCH</b><span class="conn" id="conn">Connecting…</span></div>
     <div class="scroll">
@@ -33,15 +33,11 @@
     <div class="user" id="userbar"></div>
   </aside>
   <section class="chat">
-    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create or join a server">＋ Server</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞 VC</button><button class="call-btn" id="unfriendBtn" type="button" hidden title="Remove this friend">Unfriend</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
+    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
     <div id="reqs"></div>
     <form id="gf" class="addf" hidden><input id="gn" maxlength="24" autocomplete="off" placeholder="New channel name (anyone who types the same name joins)"><button>Join</button></form>
     <form id="ff" class="addf" hidden><input id="fn" maxlength="21" autocomplete="off" placeholder="Username to send a friend request"><button>Send request</button></form>
     <div class="note" id="note" role="status"></div>
-    <div class="chat-tools"><input id="msgSearch" type="search" placeholder="Search this chat…" aria-label="Search messages"><button id="clearSearch" type="button">Clear</button></div>
-    <div id="pinnedStrip" class="pinned-strip" hidden></div>
-    <div id="typingStrip" class="typing-strip" aria-live="polite"></div>
-    <div id="replyStrip" class="reply-strip" hidden></div>
     <div id="msgs"></div>
     <div id="prev" hidden></div>
     <form id="send"><button type="button" id="att" title="Send a picture or short video">＋</button><input type="file" id="file" accept="image/*,video/*" hidden><input id="txt" maxlength="500" autocomplete="off" placeholder="Message…"><button class="sb">Send</button></form>
@@ -90,8 +86,9 @@
   #app { height:100%; display:grid; grid-template-columns:64px 250px minmax(0,1fr) 230px; }
   .rail { background:var(--bg0); display:flex; flex-direction:column; align-items:center; gap:12px; padding:12px 0; border-right:1px solid var(--line); }
   .logo { width:44px; height:44px; display:grid; place-items:center; font:800 20px Orbitron, sans-serif; color:#000; background:linear-gradient(135deg,var(--acc),var(--acc2)); clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%); }
-  .ri { margin-top:auto; width:42px; height:42px; border-radius:12px; border:1px solid var(--line); background:var(--bg1); font-size:20px; }
+  .ri { margin-top:0; width:42px; height:42px; border-radius:12px; border:1px solid var(--line); background:var(--bg1); font-size:20px; }
   .ri:hover { border-color:var(--acc); box-shadow:var(--glow); }
+  #rset { margin-top:auto; }
   .side, .mem { background:var(--bg1); display:flex; flex-direction:column; min-height:0; }
   .side { border-right:1px solid var(--line); }
   .mem { border-left:1px solid var(--line); overflow-y:auto; padding:8px; display:block; }
@@ -240,16 +237,6 @@
   .server-delete{float:right;border:0;background:transparent;color:var(--mut);font-size:11px;cursor:pointer}
   .server-delete:hover{color:#ef6464}
   .server-chat-msg p{margin:3px 0 0;white-space:pre-wrap}
-  body { --chat-font-size:18px; }
-  #msgs .mb p { font-size:var(--chat-font-size); }
-  .chat-tools{display:flex;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--bg1)}
-  .chat-tools input{margin:0;min-width:0;flex:1;padding:7px 10px}
-  .chat-tools button,.msg-tools button{border:1px solid var(--line);background:var(--bg2);border-radius:7px;padding:5px 8px;color:var(--ink)}
-  .msg-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
-  .msg-tools button{font-size:12px}
-  .reply-strip{padding:6px 10px;background:var(--bg3);border-left:3px solid var(--acc2);color:var(--mut);font-size:13px}
-  .pinned-strip{padding:7px 10px;background:var(--bg3);border-bottom:1px solid var(--line);font-size:13px;color:var(--acc2)}
-  .typing-strip{padding:4px 10px;color:var(--mut);font-size:13px;min-height:22px}
   .call-btn{border:1px solid var(--line);background:var(--bg1);border-radius:9px;padding:6px 10px;color:var(--ink)} .msg-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.msg-reactions button{border:1px solid var(--line);background:var(--bg1);border-radius:999px;padding:2px 8px;font-size:14px}.msg-reactions button.active{border-color:var(--acc2);color:var(--acc2)}
   .server-msg-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.server-msg-tools button,.server-reactions button{font-size:13px;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg1)}.server-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.server-reactions button.active{border-color:var(--acc2);color:var(--acc2)}.server-pinned{font-size:12px;color:var(--acc2);margin-top:5px}.server-role{font-size:11px;color:var(--acc2);margin-left:5px}.server-member select{width:auto;max-width:110px;padding:4px;font-size:12px}
   .server-chat-send{display:flex;gap:7px}
@@ -296,7 +283,7 @@
     #reqs, .note { flex:0 0 auto; }
     #msgs { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
     form#send { flex:0 0 auto; padding-bottom:max(9px, env(safe-area-inset-bottom)); }
-    .mobile-server-add { flex:0 0 auto; min-height:38px; font-size:14px; }
+    .mobile-server-add { flex:0 0 auto; min-height:38px; font-size:13px; padding:6px 7px; }
     .burger { flex:0 0 auto; min-width:38px; min-height:38px; }
     .modal { position:fixed; inset:0; display:flex; align-items:stretch; justify-content:center; padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom); overflow-y:auto; -webkit-overflow-scrolling:touch; }
     .server-card, .server-card.chatting { width:100%; max-width:600px; max-height:none; min-height:0; margin:auto 0; overflow:visible; padding:14px; }
@@ -455,13 +442,12 @@ if (saved && saved.pair && saved.alias) {                 // came back: log in a
 
 // ---- look & settings
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const prefs = Object.assign({ theme: 'arcade', accent: '', status: 'online', about: '', sound: true, compact: false, fontSize: 18, desktopNotify: false }, ls.get('porch_prefs', {}));
+const prefs = Object.assign({ theme: 'arcade', accent: '', status: 'online', about: '', sound: true, compact: false }, ls.get('porch_prefs', {}));
 const THEMES = { arcade: ['Neon Arcade', '#a259ff', '#00e5ff'], matrix: ['Matrix', '#00ff66', '#b6ff00'], cyber: ['Cyberpunk', '#fcee09', '#ff2a6d'], lava: ['Lava', '#ff4d2e', '#ffb020'], frost: ['Frost', '#4cc9ff', '#9bffea'], light: ['Daylight', '#6a3df0', '#0aa6c9'], christmas: ['Christmas 🎄', '#e53945', '#f5d76e'], eid: ['Eid 🌙', '#d5b45c', '#72e0ba'], halloween: ['Halloween 🎃', '#ff7a18', '#b5ff3b'], diwali: ['Diwali 🪔', '#ffb52e', '#ff5d3d'] };
 const STAT = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb', invisible: 'Invisible' };
 function applyPrefs() {
   document.body.dataset.theme = prefs.theme;
   document.body.classList.toggle('compact', prefs.compact);
-  document.body.style.setProperty('--chat-font-size', Math.max(14,Math.min(24,+prefs.fontSize||18))+'px');
   if (prefs.accent) document.body.style.setProperty('--acc', prefs.accent); else document.body.style.removeProperty('--acc');
 }
 function savePrefs() { ls.set('porch_prefs', prefs); applyPrefs(); beat(); renderUser(); }
@@ -576,8 +562,6 @@ function openSettings() {
     <label>About me <input id="sab" maxlength="60" placeholder="Playing Elden Ring…"></label>
     <label class="chk"><input type="checkbox" id="ssnd"> Notification sounds</label>
     <label class="chk"><input type="checkbox" id="scmp"> Compact messages</label>
-    <label>Chat text size <select id="sfont"><option value="14">Small</option><option value="16">Medium</option><option value="18">Default</option><option value="20">Large</option><option value="24">Extra large</option></select></label>
-    <label class="chk"><input type="checkbox" id="snotify"> Desktop notifications (when permitted)</label>
     <h4>Change password</h4><div class="two"><input id="po" type="password" placeholder="Current" autocomplete="current-password"><input id="pn" type="password" placeholder="New (6+ characters)" autocomplete="new-password"></div>
     <button class="btn" id="pgo" type="button">Change password</button>
     <button class="btn danger" id="out2" type="button">Log out</button>`;
@@ -598,8 +582,6 @@ function openSettings() {
   q('#sab').value = prefs.about; q('#sab').onchange = e => { prefs.about = e.target.value.trim(); savePrefs(); };
   q('#ssnd').checked = prefs.sound; q('#ssnd').onchange = e => { prefs.sound = e.target.checked; savePrefs(); if (prefs.sound) ping(); };
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
-  q('#sfont').value=String(prefs.fontSize||18); q('#sfont').onchange=e=>{prefs.fontSize=+e.target.value;savePrefs();};
-  q('#snotify').checked=!!prefs.desktopNotify; q('#snotify').onchange=async e=>{if(e.target.checked&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();prefs.desktopNotify=e.target.checked&&('Notification'in window)&&Notification.permission==='granted';e.target.checked=prefs.desktopNotify;savePrefs();};
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
     if (n.length < 6) return say('New password must be at least 6 characters.');
@@ -651,8 +633,6 @@ async function showProfile(pub, alias, mine=false) {
       dm.onclick=()=>befriend(pub,alias).then(()=>{m.hidden=true;}).catch(e=>say(e.message));
     }
     b.appendChild(dm);
-    const block=h('button','btn danger','Block user'); block.type='button'; block.onclick=async()=>{if(!confirm('Block '+alias+' on this device? Their messages will be hidden here.'))return;const old=await once(user.get('porch').get('blocked'))||{};old[pub]={pub,alias,at:Date.now()};user.get('porch').get('blocked').put(old);ls.set('porch_blocked',old);m.hidden=true;say('User blocked on this device.');};b.appendChild(block);
-    const report=h('button','btn','Report user'); report.type='button'; report.onclick=()=>{const reason=prompt('Briefly describe the concern (do not include private information):');if(!reason)return;gun.get('porch-v1-reports').get(randomToken(16)).put({reportedPub:pub,reportedAlias:String(alias||'').slice(0,20),reporter:ME.pub,reason:String(reason).slice(0,300),at:Date.now()});say('Report submitted to the public report queue. This prototype has no dedicated moderation team.');};b.appendChild(report);
   }
   m.appendChild(b);
 }
@@ -803,8 +783,6 @@ const TOPICS = { general: 'Welcome to Porch. Be nice, have fun.', gaming: 'What 
 // ---- conversations: groups ('g:') and friend chats ('f:')
 const convs = {};
 let cur = null;
-let replyDraft = null, editTarget = null, searchTerm = '';
-const typingPeers = {}; let typingTimer = null;
 const keyOf = n => n.trim().toLowerCase().replace(/\s+/g, '-');
 const dmKey = (a, b) => 'porch-v1-dm-' + [a, b].sort().join('|');
 
@@ -833,10 +811,10 @@ document.addEventListener('visibilitychange', () => {
 
 function subscribe(c) {
   if (c.node && c.node._) porchTrackSoul(c.node._.get);
-  c.node.map().on((m, id) => ingest(c, m));      // history and sync (Gun)
+  c.node.map().on((m, id) => ingest(c, m));      // live updates (Gun)
+  c.node.map().once((m, id) => { if(m && id) ingest(c,m); }); // initial history snapshot
   listen(c.topic, m => ingest(c, m));            // instant (MQTT)
   listen(c.topic + '/v', p => gotChunk(c, p));   // short videos (live only)
-  listen(c.topic + '/typing', p => { if(!p||!p.pub||p.pub===ME.pub)return; typingPeers[c.id]=p.stop?'':String(p.a||'Someone')+' is typing…'; if(cur===c) $('typingStrip').textContent=typingPeers[c.id]; });
   porchRefreshSharedData();
 }
 async function ingest(c, m) {
@@ -844,7 +822,6 @@ async function ingest(c, m) {
   try {
     const v = await SEA.verify(m.sig, m.pub);            // proves who really wrote it
     if (!v) return;
-    const blocked=ls.get('porch_blocked',{}); if(blocked&&blocked[m.pub]&&m.pub!==ME.pub)return;
     if (v.deleted === true && v.cid === m.cid) {
       const prior = c.cids.get(m.cid);
       if (prior && prior.pub !== m.pub) return;
@@ -860,15 +837,15 @@ async function ingest(c, m) {
     if (c.kind === 'g') { if (typeof v !== 'object' || v.t !== m.t || v.ts !== m.ts || v.img !== m.img || v.vm !== m.vm) return; data = v; }
     else { data = await SEA.decrypt(v, c.secret); if (!data || typeof data.t !== 'string') return; }   // only the two friends can read it
     const have = m.cid && c.cids.get(m.cid);
-    if (have) { have.pending = false; have.failed = false; if (data.ts && data.ts !== have.ts) have.ts = data.ts; if (typeof data.t === 'string') have.t = data.t; have.replyTo=data.replyTo||''; have.pinned=!!data.pinned; }
+    if (have) { have.pending = false; have.failed = false; if (data.ts) have.ts = data.ts; if (typeof data.t==='string') have.t = data.t; if(data.img)have.img=data.img; if(data.vm)have.vm=data.vm; }
     else {
       const mine = m.pub === ME.pub;
-      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, replyTo:data.replyTo||'', pinned:!!data.pinned, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
+      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
       if (item.cid) c.cids.set(item.cid, item);
       c.list.push(item);
       if (!mine && item.ts > c.joined) {
         if (c !== cur) c.unread++;
-        if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) { ping(); if(prefs.desktopNotify&&'Notification'in window&&Notification.permission==='granted'&&document.hidden) new Notification('Porch · '+item.a,{body:String(item.t||'Sent an attachment').slice(0,120)}); }
+        if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) ping();
       }
     }
     renderTabs(); if (c === cur) { clearTimeout(drawTimer); drawTimer = setTimeout(draw, 80); }
@@ -892,18 +869,20 @@ function joinGroup(name) {
 
 async function openFriend(pub, alias, epub) {
   const id = 'f:' + pub;
-  if (convs[id]) { const local=await once(user.get('porch').get('friends').get(pub)); if(local&&local.a)convs[id].mutual=true; return; }
+  if (convs[id]) return;
   const secret = await SEA.secret(epub, ME.pair); if (!secret) throw new Error('Could not establish private-chat encryption. Please try again.');
-  const localFriend = await once(user.get('porch').get('friends').get(pub));
-  const c = mkConv({ id, kind: 'f', name: alias, pub, secret, mutual: !!(localFriend && localFriend.a), topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
+  const c = mkConv({ id, kind: 'f', name: alias, pub, secret, mutual: false, topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
   gun.get('~' + pub).get('porch').get('friends').get(ME.pub).on(d => { c.mutual = !!(d && d.a); if(c.mutual) user.get('porch').get('friends').get(pub).put({a:alias,ts:Number(d.ts)||Date.now()}); renderTabs(); });
   renderReqs(); renderTabs();
 }
 
-function findUser(name) {
+async function findUser(name) {
+  const normalized=String(name||'').trim().replace(/^@/,'').toLowerCase();
+  const indexed=await new Promise(resolve=>{let done=false;const timer=setTimeout(()=>{if(!done){done=true;resolve(null);}},1800);gun.get('porch').get('usernames').get(normalized).once(v=>{if(done)return;done=true;clearTimeout(timer);resolve(v||null);});});
+  if(indexed&&indexed.pub)return indexed.pub;
   return new Promise(res => {
     let done = false;
-    const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 7000);
+    const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 9000);
     gun.get('~@' + name).once(d => {
       if (done) return; done = true; clearTimeout(t);
       const k = d && Object.keys(d).find(k => k.charAt(0) === '~' && k.charAt(1) !== '@');
@@ -922,8 +901,9 @@ async function sendFriendRequest(pub, hint) {
   const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || 'Friend';
   const oldRequest = await once(gun.get('porch-v1-requests').get(pub).get(ME.pub));
   if (oldRequest && oldRequest.ts) { say('Friend request already sent to ' + alias + '.'); return; }
-  gun.get('porch-v1-requests').get(pub).get(ME.pub).put({ a: ME.alias, ts: Date.now() });
-  shout(inboxTopic(pub), { from: ME.pub, a: ME.alias, ts: Date.now() });
+  const request={a:ME.alias,ts:Date.now(),from:ME.pub,to:pub};
+  await new Promise((resolve,reject)=>gun.get('porch-v1-requests').get(pub).get(ME.pub).put(request,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));
+  shout(inboxTopic(pub), { from: ME.pub, a: ME.alias, ts: request.ts });
   say('Friend request sent to ' + alias + '. They need to accept it first.');
 }
 async function befriend(pub, hint) { return sendFriendRequest(pub, hint); }
@@ -937,7 +917,8 @@ async function acceptFriendRequest(pub, hint) {
   gun.get('porch-v1-requests').get(ME.pub).get(pub).put(null);
   gun.get('porch-v1-inbox-' + ME.pub).get(pub).put(null);
   delete reqs[pub];
-  await openFriend(pub, alias, epub);
+  const existingConv=convs['f:'+pub];
+  if(existingConv){existingConv.mutual=true;existingConv.name=alias;renderTabs();}else await openFriend(pub, alias, epub);
   switchTo('f:' + pub);
   renderReqs();
   say('You and ' + alias + ' are now friends!');
@@ -956,7 +937,7 @@ async function addFriend(name) {
 const reqs = {};
 function renderReqs() {
   const box = $('reqs'); box.innerHTML = '';
-  Object.keys(reqs).filter(k => !convs['f:' + k]).forEach(k => {
+  Object.keys(reqs).forEach(k => {
     const d = document.createElement('div'); d.className = 'req';
     const s = document.createElement('span'); s.textContent = reqs[k] + ' sent you a friend request'; d.appendChild(s);
     const y = document.createElement('button'); y.className = 'y'; y.textContent = 'Accept';
@@ -976,8 +957,7 @@ function switchTo(id) {
   cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name;
   $('ctopic').textContent = cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept');
-  $('voiceCall').hidden = cur.kind !== 'f';
-  $('unfriendBtn').hidden = cur.kind !== 'f';
+  $('voiceCall').hidden = !(cur.kind==='f' && cur.mutual);
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
 }
@@ -1011,10 +991,7 @@ function draw() {
   if (!cur) return;
   cur.list.sort((a, b) => a.ts - b.ts || String(a.cid).localeCompare(String(b.cid)));
   const box = $('msgs'); box.innerHTML = '';
-  const term=searchTerm.trim().toLowerCase();
-  const shown = cur.list.filter(m=>!term||String(m.t||'').toLowerCase().includes(term)||String(m.a||'').toLowerCase().includes(term)).slice(-200);
-  const pins=cur.list.filter(m=>m.pinned&&!m.deleted); $('pinnedStrip').hidden=!pins.length; $('pinnedStrip').textContent=pins.length?'📌 '+pins.length+' pinned message(s): '+pins.slice(-2).map(x=>x.t).join(' · '):'';
-  $('replyStrip').hidden=!replyDraft&&!editTarget; $('replyStrip').textContent=editTarget?'Editing your message — send to save, or clear it.':(replyDraft?'Replying to '+replyDraft.a+': '+String(replyDraft.t||'').slice(0,90):'');
+  const shown = cur.list.slice(-200);
   if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
     : 'This is the start of your private chat with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' They will see your request when they next open Porch.')));
   shown.forEach(m => {
@@ -1025,18 +1002,17 @@ function draw() {
     nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
     hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not delivered yet… ' : 'sending… ') : '') + new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
-    if (m.pinned&&!m.deleted) hd.appendChild(h('span','server-pinned','📌 Pinned'));
     if (mine && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
-    else { if(m.replyTo){const original=cur.cids.get(m.replyTo);b.appendChild(h('div','reply-strip','↪ Reply to '+(original?original.a+': '+String(original.t||'').slice(0,75):'a message')));} if(m.t)b.appendChild(h('p', '', m.t)); }
+    else if (m.t) b.appendChild(h('p', '', m.t));
     if (m.img && /^data:image\//.test(m.img)) { const i = h('img', 'pic'); i.src = m.img; i.alt = 'picture'; i.onclick = () => i.classList.toggle('big'); b.appendChild(i); }
     if (m.vm) {
       const u = cur.vdone[m.vm.split('|')[0]];
       if (u && /^data:video\//.test(u)) { const v = h('video', 'pic'); v.src = u; v.controls = true; v.playsInline = true; b.appendChild(v); }
       else b.appendChild(h('div', 'vwait', '🎞 Short video. It shows up if you were online when it was sent.'));
     }
-    if(!m.deleted && !m.pending){ const tools=h('div','msg-tools'); const reply=h('button','','↩ Reply');reply.onclick=()=>{replyDraft=m;editTarget=null;$('txt').focus();draw();};tools.appendChild(reply); if(mine){const edit=h('button','','✎ Edit');edit.onclick=()=>{editTarget=m;replyDraft=null;$('txt').value=m.t;$('txt').focus();draw();};tools.appendChild(edit);} const pin=h('button','',m.pinned?'Unpin':'📌 Pin');pin.onclick=()=>setChatPinned(cur,m,!m.pinned);tools.appendChild(pin); b.appendChild(tools); const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
+    if(!m.deleted && !m.pending){ const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
     r.appendChild(b); box.appendChild(r);
   });
   box.scrollTop = box.scrollHeight;
@@ -1067,20 +1043,6 @@ function watchChatReactions(c,cid,box){
   box.querySelectorAll('button').forEach((b,i)=>b.dataset.emoji=emojis[i]);
 }
 
-async function updateChatMessage(c,m,text){
-  if(!c||!m||m.pub!==ME.pub)return;
-  const body={t:text,ts:Date.now(),replyTo:m.replyTo||'',pinned:!!m.pinned};
-  try{let payload;if(c.kind==='g'){payload={...body,pub:ME.pub,a:ME.alias,cid:m.cid,sig:await SEA.sign(body,ME.pair)};}else{const enc=await SEA.encrypt(body,c.secret);payload={pub:ME.pub,cid:m.cid,sig:await SEA.sign(enc,ME.pair)};}c.node.get(m.cid).put(payload);shout(c.topic,payload);m.t=text;m.ts=body.ts;say('Message edited ✓');}catch(e){say('Could not edit that message.');}
-}
-async function setChatPinned(c,m,pinned){
-  if(!c||!m||m.deleted)return;
-  const body={t:m.t,ts:Date.now(),replyTo:m.replyTo||'',pinned:!!pinned};
-  try{let payload;if(c.kind==='g')payload={...body,pub:ME.pub,a:ME.alias,cid:m.cid,sig:await SEA.sign(body,ME.pair)};else{const enc=await SEA.encrypt(body,c.secret);payload={pub:ME.pub,cid:m.cid,sig:await SEA.sign(enc,ME.pair)};}c.node.get(m.cid).put(payload);shout(c.topic,payload);m.pinned=!!pinned;draw();say(pinned?'Message pinned.':'Message unpinned.');}catch(e){say('Could not update pin.');}
-}
-$('msgSearch').oninput=e=>{searchTerm=e.target.value;draw();};
-$('clearSearch').onclick=()=>{$('msgSearch').value='';searchTerm='';draw();};
-$('txt').addEventListener('input',()=>{if(!cur)return;shout(cur.topic+'/typing',{pub:ME.pub,a:ME.alias});clearTimeout(typingTimer);typingTimer=setTimeout(()=>{if(cur)shout(cur.topic+'/typing',{pub:ME.pub,stop:true});},1200);});
-
 async function deleteChatMessage(c,m){
   if(!c||!m||m.pub!==ME.pub||!confirm('Delete this message for everyone?'))return;
   const body={deleted:true,cid:m.cid,ts:Date.now()};
@@ -1106,45 +1068,39 @@ let last = 0;
 $('send').onsubmit = async e => {
   e.preventDefault();
   let t = $('txt').value.trim(); const now = Date.now();
-  if(editTarget&&t){const target=editTarget;editTarget=null;$('txt').value='';await updateChatMessage(cur,target,t);draw();return;}
   if ((!t && !pend) || now - last < 400 || !cur) return;
   if(t && !safeChatAllowed(t))return;
   last = now; $('txt').value = ''; t = slash(t);
   const c = cur, cid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)), a = pend; pend = null; showPrev();
-  const body = { t, ts: now, replyTo:replyDraft?replyDraft.cid:'' }; replyDraft=null; draw();
+  const body = { t, ts: now };
   if (a && a.img) body.img = a.img;
   if (a && a.video) { const n = Math.ceil(a.video.length / 60000); body.vm = cid + '|' + n; c.vdone[cid] = a.video; }
   const item = { cid, t, ts: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm };
-  c.cids.set(cid, item); c.list.push(item); draw();         // show it instantly
-  let msg;
-  if (c.kind === 'g') {
-    const sig = await SEA.sign(body, ME.pair);
-    msg = Object.assign({}, body, { pub: ME.pub, a: ME.alias, sig, cid });
-  } else {
-    const enc = await SEA.encrypt(body, c.secret);
-    msg = { pub: ME.pub, sig: await SEA.sign(enc, ME.pair), cid };
-  }
-  // Use the message ID as its permanent Gun key. This keeps each message
-  // addressable in chat history instead of relying on a newly generated set() key.
-  shout(c.topic, msg);
-  c.node.get(cid).put(msg, ack => {
-    if (ack && ack.err) {
-      item.failed = true;
-      if (c === cur) draw();
-      say('Message could not be saved. Check your connection and try again.');
-      return;
+  c.cids.set(cid, item); c.list.push(item); draw();
+  try {
+    let msg;
+    if (c.kind === 'g') {
+      const sig = await SEA.sign(body, ME.pair);
+      msg = Object.assign({}, body, { pub: ME.pub, a: ME.alias, sig, cid });
+    } else {
+      const enc = await SEA.encrypt(body, c.secret);
+      msg = { pub: ME.pub, sig: await SEA.sign(enc, ME.pair), cid };
     }
-    item.pending = false;
-    item.failed = false;
+    // Publish to both live transport and durable Gun history.
+    shout(c.topic, msg);
+    await new Promise((resolve,reject)=>{
+      let settled=false;
+      const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Message save timed out'));}},12000);
+      c.node.get(cid).put(msg,ack=>{if(settled)return;settled=true;clearTimeout(timer);if(ack&&ack.err)reject(new Error(ack.err));else resolve();});
+    });
+    item.pending=false;item.failed=false;
+    if (body.vm) sendChunks(c, a.video, cid, +body.vm.split('|')[1]);
     if (c === cur) draw();
-  });
-  if (body.vm) sendChunks(c, a.video, cid, +body.vm.split('|')[1]);
-  setTimeout(() => {
-    if (item.pending) {
-      item.failed = true;
-      if (c === cur) draw();
-    }
-  }, 10000);
+  } catch(err) {
+    item.pending=false;item.failed=true;
+    if (c === cur) draw();
+    say('Message could not be saved. Check your connection, then try sending it again.');
+  }
 };
 
 // ---- one-to-one voice calls (WebRTC; signaling is relayed through Gun)
@@ -1172,19 +1128,7 @@ async function startVoiceCall(){
 async function acceptVoiceCall(){if(!porchIncoming)return;const c=porchIncoming;try{const pc=await setupVoicePeer(c.id,c.from,'callee');await pc.setRemoteDescription(new RTCSessionDescription(c.offer));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);callNode(c.id).put({...c,status:'accepted',answer:pc.localDescription.toJSON()});porchIncoming=null;callNode(c.id).on(state=>{if(state&&state.status==='ended'&&porchCallId===c.id)endVoiceCall();});callUI('Voice call with '+(c.fromName||'friend'));}catch(e){endVoiceCall();say('Could not accept the call. Check microphone permission.');}}
 async function declineVoiceCall(){if(porchIncoming){callNode(porchIncoming.id).put({status:'declined',endedAt:Date.now()});porchIncoming=null;const b=$('voiceStatus');if(b)b.remove();}}
 async function endVoiceCall(){if(porchCallId){callNode(porchCallId).get('status').put('ended');}if(porchPC){porchPC.close();porchPC=null;}if(porchLocalStream){porchLocalStream.getTracks().forEach(t=>t.stop());porchLocalStream=null;}if(porchRemoteAudio){porchRemoteAudio.srcObject=null;porchRemoteAudio.remove();porchRemoteAudio=null;}porchCallId='';porchCallPeer='';porchCallRole='';const b=$('voiceStatus');if(b)b.remove();}
-$('voiceCall').onclick=()=>{if(!cur||cur.kind!=='f')return;if(!cur.mutual)return say('Friendship is still syncing. Ask them to reopen Porch, then try again.');startVoiceCall();};
-async function unfriendCurrent(){
-  if(!cur||cur.kind!=='f')return;
-  const friend=cur, pub=friend.pub, name=friend.name;
-  if(!confirm('Unfriend '+name+'? This removes the private chat from your friends list.'))return;
-  user.get('porch').get('friends').get(pub).put(null);
-  gun.get('~'+pub).get('porch').get('friends').get(ME.pub).put(null);
-  delete convs[friend.id];
-  if(porchCallPeer===pub)await endVoiceCall();
-  if(cur===friend){cur=null;switchTo('g:general');}
-  renderTabs();say('Unfriended '+name+'.');
-}
-$('unfriendBtn').onclick=unfriendCurrent;
+$('voiceCall').onclick=startVoiceCall;
 if(ME){} // keeps call handlers independent of login timing
 
 // ---- logged in
@@ -1250,7 +1194,7 @@ gun.on('auth', () => {
   // people who added me
   const ign = new Set(ls.get('porch_ign', []));
   const gotReq = async (key, suppliedAlias) => {
-    if (!key || key === ME.pub || ign.has(key) || convs['f:' + key]) return;
+    if (!key || key === ME.pub || ign.has(key) || (convs['f:' + key] && convs['f:' + key].mutual)) return;
     const alias = suppliedAlias || (await once(gun.get('~' + key).get('alias'))) || 'Someone';
     reqs[key] = String(alias).slice(0, 20);
     renderReqs();
@@ -1295,32 +1239,39 @@ function paintServers(){
 const serverMembershipListeners = new Set();
 function loadMyServers(){
   if(!ME)return;
-  user.get('porch').get('servers').map().on((membership,id)=>{
+  const applyMembership=(membership,id)=>{
     if(!id)return;
-    if(!membership){
-      delete porchServers[id];
-      paintServers();
-      return;
-    }
+    if(!membership){delete porchServers[id];paintServers();return;}
     if(serverMembershipListeners.has(id))return;
     serverMembershipListeners.add(id);
-    // Subscribe to the server record so it can arrive after the membership
-    // index, rather than relying on a single possibly-early read.
     serverRoot().get(id).on(data=>{
       if(data && data.deleted){delete porchServers[id];user.get('porch').get('servers').get(id).put(null);paintServers();return;}
-      if(data && data.owner){
-        porchServers[id]=Object.assign({id},data);
-      }else if(data===null){
-        // Keep the membership index; the server record may still be syncing.
-        return;
-      }
+      if(data && data.owner)porchServers[id]=Object.assign({id},data);
       paintServers();
     });
-  });
+  };
+  const memberships=user.get('porch').get('servers');
+  memberships.map().on(applyMembership);
+  memberships.map().once((membership,id)=>{if(id)applyMembership(membership,id);});
   paintServers();
 }
+function openServerHub(){
+  const b=serverModal('EXPLORE SERVERS',`<p class="mut">Find public Porch servers, join one, or use a private invite link.</p><label>Search public servers<input id="hubSearch" autocomplete="off" placeholder="Type a server name…"></label><div class="btnrow"><button id="hubRefresh">Refresh list</button><button id="hubCreate" class="primary">＋ Create a server</button></div><div id="hubResults" class="public-server-results"><div class="empty">Loading public servers…</div></div><hr><h4>Join with an invite link</h4><input id="hubInvite" placeholder="Paste invite link or token"><button id="hubJoin" class="primary">Join server</button><p class="mut" id="hubStatus"></p>`);
+  const results=b.querySelector('#hubResults'), search=b.querySelector('#hubSearch'), status=b.querySelector('#hubStatus');
+  let cache={}, busy=false;
+  const render=()=>{if(!results.isConnected)return;const q=search.value.trim().toLowerCase();const rows=Object.values(cache).filter(x=>x&&x.visibility==='public'&&x.id&&(!q||String(x.searchName||x.name||'').toLowerCase().includes(q))).sort((a,c)=>(c.created||0)-(a.created||0));results.innerHTML='';if(!rows.length){results.appendChild(h('div','empty',q?'No matching public servers found.':'No public servers have synced yet. Try Refresh list.'));return;}rows.slice(0,60).forEach(s=>{const row=h('div','public-server-item');if(s.icon){const im=h('img','server-icon-preview');im.src=s.icon;im.alt='';im.style.cssText='width:38px;height:38px;margin:0';row.appendChild(im);}else row.appendChild(h('div','server-icon',String(s.name||'S').slice(0,1).toUpperCase()));const info=h('div','server-result-name');info.appendChild(h('b','',s.name||'Public server'));info.appendChild(h('small','',`Public · by ${s.ownerName||'Porch user'}`));row.appendChild(info);const join=h('button','primary','Join');join.type='button';join.onclick=()=>joinPublic(s.id);row.appendChild(join);results.appendChild(row);});};
+  const accept=(d,k)=>{if(d&&d.visibility==='public'&&d.id)cache[k]=d;else delete cache[k];render();};
+  const directory=gun.get('porch-v2-public-directory');
+  directory.map().on(accept);directory.map().once((d,k)=>{if(d&&k)accept(d,k);});
+  async function refresh(){if(busy)return;busy=true;status.textContent='Refreshing public server list…';try{const peers=gun._?.opt?.peers||{};if(Object.keys(peers).length){for(const soul of ['porch-v2-public-directory']){try{gun._.on('out',{'#':'porch_hub_'+randomToken(6),get:{'#':soul}});}catch(e){}}}await new Promise(r=>setTimeout(r,1800));status.textContent='List refreshed.';render();}finally{busy=false;}}
+  async function joinPublic(id){try{const s=await once(serverRoot().get(id));if(!s||s.deleted||s.visibility!=='public')throw Error('This server is no longer available. Refresh the list.');const ban=await once(serverRoot().get(id).get('bans').get(ME.pub));if(ban&&ban.banned)throw Error('You are banned from this server.');const member={pub:ME.pub,alias:ME.alias,role:s.owner===ME.pub?'owner':'member',joined:Date.now()};await new Promise((resolve,reject)=>user.get('porch').get('servers').get(id).put({joined:member.joined,role:member.role},a=>a&&a.err?reject(Error(a.err)):resolve()));serverRoot().get(id).get('members').get(ME.pub).put(member);porchServers[id]=Object.assign({id},s);activeServer=id;paintServers();b.remove();say('Joined '+s.name+'!');openServerPanel(id);}catch(e){status.textContent=e.message||'Could not join this server.';}}
+  search.oninput=render;b.querySelector('#hubRefresh').onclick=refresh;b.querySelector('#hubCreate').onclick=()=>createServerUI();
+  b.querySelector('#hubJoin').onclick=()=>redeemInvite(b.querySelector('#hubInvite').value.trim());
+  render();refresh();
+}
+
 function createServerUI(){
-  const b=serverModal('CREATE OR DISCOVER SERVERS',`<h4>Create a server</h4><label>Server name<input id="svname" maxlength="32" placeholder="My server"></label><label>Server picture<input id="sviconfile" type="file" accept="image/*"></label><img id="sviconpreview" class="server-icon-preview" alt="Server picture preview" hidden><label>Server visibility<select id="svvisibility"><option value="private" selected>Private — invite only</option><option value="public">Public — anyone can find and join</option></select></label><p class="mut">Server picture limit: 2 MB.</p><div class="btnrow"><button class="primary" id="svcreate">Create server</button></div><hr><h4>Find public servers</h4><input id="svsearch" placeholder="Search public servers by name…" autocomplete="off"><div id="svpublicresults" class="public-server-results"><div class="empty">Type to search public servers.</div></div><hr><h4>Join with private invite link</h4><input id="svlink" placeholder="Paste a Porch invite link"><button id="svjoin" class="primary">Join private server</button>`);
+  const b=serverModal('CREATE SERVER',`<h4>Create a server</h4><label>Server name<input id="svname" maxlength="32" placeholder="My server"></label><label>Server picture<input id="sviconfile" type="file" accept="image/*"></label><img id="sviconpreview" class="server-icon-preview" alt="Server picture preview" hidden><label>Server visibility<select id="svvisibility"><option value="private" selected>Private — invite only</option><option value="public">Public — anyone can find and join</option></select></label><p class="mut">Server picture limit: 2 MB.</p><div class="btnrow"><button class="primary" id="svcreate">Create server</button></div><div class="btnrow"><button type="button" id="svexplore">⌕ Explore / Join servers</button></div>`);
   let serverIcon='';
   b.querySelector('#sviconfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){say('Choose an image file.');return;}if(f.size>2*1024*1024){say('Server pictures must be 2 MB or smaller.');e.target.value='';return;}try{serverIcon=await readURL(f);const im=b.querySelector('#sviconpreview');im.src=serverIcon;im.hidden=false;}catch(err){say('Could not read that picture.');}};
   b.querySelector('#svcreate').onclick=async()=>{
@@ -1329,49 +1280,22 @@ function createServerUI(){
     const id=randomToken(12), data={id,name,icon,owner:ME.pub,ownerName:ME.alias,created:Date.now(),visibility};
     b.querySelector('#svcreate').disabled=true; b.querySelector('#svcreate').textContent='Creating…';
     serverRoot().get(id).put(data); serverRoot().get(id).get('members').get(ME.pub).put({pub:ME.pub,alias:ME.alias,role:'owner',joined:Date.now()}); user.get('porch').get('servers').get(id).put({joined:Date.now(),role:'owner'});
-    if(visibility==='public')gun.get('porch-v2-public-directory').get(id).put({id,name,icon,ownerName:ME.alias,created:data.created,visibility:'public'});
+    if(visibility==='public')gun.get('porch-v2-public-directory').get(id).put({id,name,searchName:name.toLowerCase(),icon,ownerName:ME.alias,created:data.created,visibility:'public'});
     porchServers[id]=data; activeServer=id; paintServers(); b.remove();
     if(visibility==='private')createInviteUI(id);else openServerPanel(id);
     say(visibility==='public'?'Public server created and listed in search.':'Private server created. Create an invite link to add people.');
   };
-  b.querySelector('#svjoin').onclick=()=>redeemInvite(b.querySelector('#svlink').value.trim());
-  const results=b.querySelector('#svpublicresults');
-  let publicCache={};
-  gun.get('porch-v2-public-directory').map().on((d,key)=>{if(d&&d.visibility==='public'&&d.id)publicCache[key]=d;else delete publicCache[key];renderPublicServers();});
-  function renderPublicServers(){
-    if(!results.isConnected)return;
-    const q=b.querySelector('#svsearch').value.trim().toLowerCase();
-    const matches=Object.values(publicCache).filter(x=>!q||String(x.name||'').toLowerCase().includes(q)).sort((a,c)=>(c.created||0)-(a.created||0)).slice(0,40);
-    results.innerHTML='';
-    if(!q){results.appendChild(h('div','empty','Type a server name to search.'));return;}
-    if(!matches.length){results.appendChild(h('div','empty','No public servers found.'));return;}
-    matches.forEach(s=>{
-      const row=h('div','public-server-item');
-      if(s.icon){const im=h('img','server-icon-preview');im.src=s.icon;im.alt='';im.style.cssText='width:38px;height:38px;margin:0';row.appendChild(im);}else row.appendChild(h('div','server-icon',''+String(s.name||'S').slice(0,1).toUpperCase()));
-      const info=h('div','server-result-name');info.appendChild(h('b','',s.name||'Public server'));info.appendChild(h('small','',`Public · by ${s.ownerName||'Porch user'}`));row.appendChild(info);
-      const join=h('button','primary','Join');join.type='button';join.onclick=()=>joinPublicServer(s.id);row.appendChild(join);results.appendChild(row);
-    });
-  }
-  async function joinPublicServer(id){
-    const s=await once(serverRoot().get(id));
-    if(!s||s.visibility!=='public')return say('This public server is no longer available.');
-    const ban=await once(serverRoot().get(id).get('bans').get(ME.pub));if(ban&&ban.banned)return say('You are banned from this server.');
-    user.get('porch').get('servers').get(id).put({joined:Date.now(),role:s.owner===ME.pub?'owner':'member'});
-    serverRoot().get(id).get('members').get(ME.pub).put({pub:ME.pub,alias:ME.alias,role:s.owner===ME.pub?'owner':'member',joined:Date.now()});
-    porchServers[id]=Object.assign({id},s);activeServer=id;paintServers();b.remove();say('Joined '+s.name+'!');openServerPanel(id);
-  }
-  b.querySelector('#svsearch').oninput=renderPublicServers;
+  b.querySelector('#svexplore').onclick=()=>openServerHub();
 }
 function createInviteUI(id){
   const s=porchServers[id]; if(!s)return;
   const b=serverModal('INVITE TO '+s.name.toUpperCase(),`<p class="mut">Invite a Porch username or create a shareable invite link.</p><label>Porch username<input id="svuser" maxlength="20" placeholder="Username"></label><button id="svusergo" class="primary">Send invite</button><hr><h4>Invite link</h4><label>Link expires<select id="svexpiry"><option value="86400000">After 1 day</option><option value="604800000" selected>After 7 days</option><option value="2592000000">After 30 days</option><option value="0">Never</option></select></label><label>Maximum uses<select id="svuses"><option value="1">1 use</option><option value="5">5 uses</option><option value="10">10 uses</option><option value="0" selected>Unlimited</option></select></label><div class="btnrow"><button id="svmake" class="primary">Generate link</button></div><input id="svout" readonly placeholder="Your invite link will appear here"><div class="btnrow"><button id="svcopy">Copy link</button><button id="svrevoke">Revoke latest link</button></div><p class="mut" id="svstatus"></p>`);
   let latest='';
-  b.querySelector('#svmake').onclick=()=>{
+  b.querySelector('#svmake').onclick=async()=>{
+    const btn=b.querySelector('#svmake');btn.disabled=true;btn.textContent='Generating…';
     const token=randomToken(), expires=Number(b.querySelector('#svexpiry').value), maxUses=Number(b.querySelector('#svuses').value);
     const inv={serverId:id,created:Date.now(),expires:expires?Date.now()+expires:0,maxUses,uses:0,createdBy:ME.pub};
-    gun.get('porch-v2-invites').get(token).put(inv);
-    latest=token; const url=location.origin+location.pathname+'#invite='+token;
-    b.querySelector('#svout').value=url; b.querySelector('#svstatus').textContent='Link generated. Anyone who has this link can redeem it while it is valid.';
+    try{await new Promise((resolve,reject)=>gun.get('porch-v2-invites').get(token).put(inv,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));latest=token;const u=new URL(location.href);u.hash='invite='+token;b.querySelector('#svout').value=u.toString();b.querySelector('#svstatus').textContent='Link saved. Anyone with this link can redeem it while valid.';}catch(e){b.querySelector('#svstatus').textContent='Could not save invite. Check your connection and try again.';}finally{btn.disabled=false;btn.textContent='Generate link';}
   };
   b.querySelector('#svcopy').onclick=()=>{const v=b.querySelector('#svout').value;if(!v)return say('Generate a link first.');navigator.clipboard?.writeText(v).then(()=>say('Invite link copied!')).catch(()=>say('Copy failed. Select and copy the link manually.'));};
   b.querySelector('#svrevoke').onclick=()=>{if(!latest)return say('Generate a link first.');gun.get('porch-v2-invites').get(latest).put(null);latest='';b.querySelector('#svout').value='';b.querySelector('#svstatus').textContent='Latest invite link revoked.';};
@@ -1387,23 +1311,30 @@ function createInviteUI(id){
   };
 }
 async function redeemInvite(raw){
-  let token=raw;
-  try{if(raw.includes('#'))token=new URL(raw,location.href).hash.split('invite=')[1]||'';token=decodeURIComponent(token).trim();}catch(e){}
-  token=token.split('&')[0]; if(!/^[a-f0-9]{48}$/.test(token))return say('That invite link does not look valid.');
-  const inv=await once(gun.get('porch-v2-invites').get(token));
-  if(!inv||!inv.serverId)return say('Invite not found or has been revoked.');
+  if(!ME)return say('Log in before joining a server.');
+  let token=String(raw||'').trim();
+  try{if(token.includes('://')||token.includes('#')){const u=new URL(token,location.href);const hash=u.hash.replace(/^#/,'');const params=new URLSearchParams(hash);token=params.get('invite')||hash.split('=')[1]||'';}}catch(e){}
+  token=decodeURIComponent(token).trim().split(/[&?]/)[0];
+  if(!/^[a-f0-9]{48}$/i.test(token))return say('That invite link does not look valid. Paste the full Porch invite link.');
+  let inv=await once(gun.get('porch-v2-invites').get(token));
+  if(!inv||!inv.serverId){await new Promise(r=>setTimeout(r,1400));inv=await once(gun.get('porch-v2-invites').get(token));}
+  if(!inv||!inv.serverId)return say('Invite not found yet. Check the link and try again in a moment.');
   if(inv.expires&&Date.now()>inv.expires)return say('This invite has expired.');
   if(inv.maxUses&&Number(inv.uses||0)>=inv.maxUses)return say('This invite has reached its maximum uses.');
   if(inv.target&&inv.target!==ME.pub)return say('This invite was created for a different username.');
-  const s=await once(serverRoot().get(inv.serverId)); if(!s||!s.owner)return say('Server no longer exists.');
-  const old=await once(user.get('porch').get('servers').get(inv.serverId));
-  const ban=await once(serverRoot().get(inv.serverId).get('bans').get(ME.pub)); if(ban&&ban.banned)return say('You are banned from this server.');
-  if(!old){user.get('porch').get('servers').get(inv.serverId).put({joined:Date.now(),role:'member'});serverRoot().get(inv.serverId).get('members').get(ME.pub).put({pub:ME.pub,alias:ME.alias,role:'member',joined:Date.now()});}
-  inv.uses=Number(inv.uses||0)+1; gun.get('porch-v2-invites').get(token).put(inv);
-  porchServers[inv.serverId]=Object.assign({id:inv.serverId},s); activeServer=inv.serverId; paintServers();
+  let s=await once(serverRoot().get(inv.serverId));
+  if(!s||!s.owner){await new Promise(r=>setTimeout(r,1200));s=await once(serverRoot().get(inv.serverId));}
+  if(!s||!s.owner)return say('The server has not synced yet or no longer exists. Try again shortly.');
+  const ban=await once(serverRoot().get(inv.serverId).get('bans').get(ME.pub));if(ban&&ban.banned)return say('You are banned from this server.');
+  const joined=Date.now(), role=s.owner===ME.pub?'owner':'member';
+  try{await new Promise((resolve,reject)=>user.get('porch').get('servers').get(inv.serverId).put({joined,role},ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));}catch(e){return say('Could not save your server membership. Check your connection.');}
+  serverRoot().get(inv.serverId).get('members').get(ME.pub).put({pub:ME.pub,alias:ME.alias,role,joined});
+  inv.uses=Number(inv.uses||0)+1;gun.get('porch-v2-invites').get(token).put(inv);
+  porchServers[inv.serverId]=Object.assign({id:inv.serverId},s);activeServer=inv.serverId;paintServers();
   const m=$('modal');m.hidden=true;history.replaceState(null,'',location.pathname+location.search);
-  say('You joined '+s.name+'! Server membership saved.'); openServerPanel(inv.serverId);
+  say('You joined '+s.name+'!');openServerPanel(inv.serverId);
 }
+
 const serverChatCache = {};
 const serverChatStarted = new Set();
 let openServerChatId = '';
@@ -1503,7 +1434,11 @@ async function openServerPanel(id, wantedChannel='general'){
   }
   function startChannel(channelId){
     const key=id+':'+channelId;if(serverChannelListeners.has(key))return;serverChannelListeners.add(key);serverChatCache[key]={};
-    channelNode(id,channelId).map().on(async(m)=>{if(!m||!m.sig||!m.pub||!m.cid||m.serverId!==id||m.channelId!==channelId)return;try{const body=await SEA.verify(m.sig,m.pub);if(!body||body.serverId!==id||body.channelId!==channelId||body.cid!==m.cid)return;if(body.deleted===true)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),deleted:true,ts:Number(body.ts)||Date.now()};else if(body.t===m.t&&body.ts===m.ts)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),t:String(m.t).slice(0,1000),ts:Number(m.ts)||Date.now(),replyTo:body.replyTo||'',pinned:!!body.pinned};drawChannelMessages(channelId);}catch(e){}});
+    const messages=channelNode(id,channelId);
+    const ingestChannel=async(m)=>{if(!m||!m.sig||!m.pub||!m.cid||m.serverId!==id||m.channelId!==channelId)return;try{const body=await SEA.verify(m.sig,m.pub);if(!body||body.serverId!==id||body.channelId!==channelId||body.cid!==m.cid)return;if(body.deleted===true)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),deleted:true,ts:Number(body.ts)||Date.now()};else if(body.t===m.t&&body.ts===m.ts)serverChatCache[key][m.cid]={cid:m.cid,pub:m.pub,a:String(m.a||'User').slice(0,20),t:String(m.t).slice(0,1000),ts:Number(m.ts)||Date.now(),replyTo:body.replyTo||'',pinned:!!body.pinned};drawChannelMessages(channelId);}catch(e){}};
+    messages.map().on(m=>ingestChannel(m));
+    messages.map().once(m=>{if(m)ingestChannel(m);});
+    porchTrackSoul(messages._?.get);
   }
   function renderChannels(){const list=b.querySelector('#svchannels');if(!list)return;list.innerHTML='';channelIds().forEach(cid=>{const c=channels[cid],wrap=h('div','server-channel-row');wrap.style.display='flex';wrap.style.gap='4px';const btn=h('button','server-channel-btn'+(selected===cid?' active':''),'# '+c.name);btn.type='button';btn.style.flex='1';btn.onclick=()=>{selected=cid;openServerPanel(id,cid);};wrap.appendChild(btn);if(owner){const rename=h('button','','✎');rename.type='button';rename.title='Rename channel';rename.onclick=()=>{const v=prompt('New channel name:',c.name);if(!v)return;const clean=v.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Invalid channel name.');if(channelIds().some(x=>x!==cid&&channels[x].name===clean))return say('That channel already exists.');c.name=clean;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);};wrap.appendChild(rename);const del=h('button','server-danger','×');del.type='button';del.title='Delete channel';del.onclick=()=>{if(channelIds().length<=1)return say('A server must keep at least one text channel.');if(!confirm('Delete #'+c.name+' and its channel history?'))return;c.deleted=true;serverRoot().get(id).get('channels').get(cid).put({deleted:true,deletedAt:Date.now()});openServerPanel(id,selected===cid?(channelIds().find(x=>x!==cid)||'general'):selected);};wrap.appendChild(del);}list.appendChild(wrap);});}
   function switchChannel(){openServerChatId=id+':'+selected;const c=channels[selected];b.querySelector('#svchanneltitle').textContent='# '+c.name;b.querySelector('#svchatinput').placeholder='Message #'+c.name;renderChannels();startChannel(selected);drawChannelMessages(selected);}
@@ -1534,6 +1469,8 @@ async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!conf
 
 $('serverAdd').onclick=createServerUI;
 $('serverAddMobile').onclick=createServerUI;
+$('serverExplore').onclick=openServerHub;
+$('serverExploreMobile').onclick=openServerHub;
 if(location.hash.includes('invite=')){
   const tok=location.hash.split('invite=')[1].split('&')[0];
   const wait=setInterval(()=>{if(ME){clearInterval(wait);redeemInvite(tok);}},300);
