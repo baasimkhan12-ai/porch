@@ -1,4 +1,5 @@
 <title>Porch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Paste everything into CodePen's HTML panel. No server needed. -->
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/gun.js"></script>
@@ -32,7 +33,7 @@
     <div class="user" id="userbar"></div>
   </aside>
   <section class="chat">
-    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="burger" id="bm" aria-label="Members">👥</button></header>
+    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create or join a server">＋ Server</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
     <div id="reqs"></div>
     <form id="gf" class="addf" hidden><input id="gn" maxlength="24" autocomplete="off" placeholder="New channel name (anyone who types the same name joins)"><button>Join</button></form>
     <form id="ff" class="addf" hidden><input id="fn" maxlength="21" autocomplete="off" placeholder="Username to send a friend request"><button>Send request</button></form>
@@ -118,6 +119,7 @@
   .chat > header { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--line); background:var(--bg2); }
   .chat > header b { font:800 18px Orbitron, sans-serif; letter-spacing:.04em; text-shadow:var(--glow); white-space:nowrap; }
   .ctop { flex:1; color:var(--mut); font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mobile-server-add { display:none; background:var(--bg3); border:1px solid var(--line); border-radius:8px; padding:7px 10px; white-space:nowrap; font-size:14px; }
   .burger { display:none; background:none; border:1px solid var(--line); border-radius:8px; padding:4px 10px; font-size:18px; }
   #reqs:empty { display:none; }
   #reqs { background:var(--bg3); border-bottom:1px solid var(--line); padding:8px 14px; display:grid; gap:6px; }
@@ -206,6 +208,7 @@
     .mem { right:0; transform:translateX(105%); }
     body.sideopen .side, body.memopen .mem { transform:none; box-shadow:0 0 40px #000; }
     .burger { display:block; }
+    .mobile-server-add { display:block; }
     .ctop { display:none; }
     .chat > header b { flex:1; overflow:hidden; text-overflow:ellipsis; }
   }
@@ -244,13 +247,29 @@
   .server-channel-btn.active{border-color:var(--acc)!important;color:var(--acc2)}
   .server-channel-tools{display:grid;gap:6px;margin-top:12px}.server-channel-tools button{width:100%}
   .server-main{min-width:0}.server-danger{color:#ff7777!important;border-color:#a44!important}
-  @media(max-width:600px){.server-layout{grid-template-columns:1fr}.server-channel-side{order:0}.server-main{order:1}.server-channel-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:600px){.server-card{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:13px}.server-card.chatting{width:calc(100vw - 16px)}.server-chat-wrap{min-height:220px;padding:7px}.server-chat-log{height:32dvh;min-height:150px}.server-chat-send{gap:5px}.server-chat-send button{padding:8px 10px}.server-layout{grid-template-columns:1fr}.server-channel-side{order:0}.server-main{order:1}.server-channel-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .server-card.chatting{width:min(760px,96vw)}
   .public-server-results{display:grid;gap:7px;max-height:230px;overflow:auto;margin-top:9px}
   .public-server-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:10px}
   .public-server-item .server-result-name{flex:1;min-width:0}
   .public-server-item small{display:block;color:var(--mut)}
 
+  @media(max-width:600px){
+    html,body{width:100%;min-height:100%;font-size:17px;overflow-x:hidden}
+    #app{height:100dvh;min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+    .chat{width:100%;min-width:0}
+    .chat>header{gap:7px;padding:10px 9px;min-height:54px}
+    .chat>header b{font-size:15px;min-width:0}
+    #msgs{padding:10px 9px}
+    form#send{padding:9px;gap:6px}
+    form#send input#txt{min-width:0;font-size:16px}
+    form#send .sb{padding:7px 10px}
+    .server-item,.public-server-item{flex-wrap:wrap}
+    .server-item button,.public-server-item button{min-height:38px}
+    .server-channel-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .server-members{max-height:180px;overflow:auto}
+    .mbox{max-width:100vw}
+  }
 </style>
 
 <script>
@@ -420,14 +439,15 @@ function avatar(name, st, pub) {
   }
   w.appendChild(a);
   if (st) w.appendChild(h('span', 'dot ' + st));
-  // Fetch remote profile once so their picture appears in chat/member lists too.
-  if (pub && !prof && pub !== (ME && ME.pub) && !profileCache['loading:' + pub]) {
-    profileCache['loading:' + pub] = true;
-    once(gun.get('~' + pub).get('porch').get('profile')).then(d => {
-      profileCache[pub] = d && typeof d === 'object' ? d : {};
-      delete profileCache['loading:' + pub];
+  // Subscribe to the public profile so updates from other users reach this device.
+  if (pub && pub !== (ME && ME.pub) && !profileCache['watching:' + pub]) {
+    porchTrackSoul('~' + pub);
+    profileCache['watching:' + pub] = true;
+    gun.get('~' + pub).get('porch').get('profile').on(d => {
+      if (!d || typeof d !== 'object') return;
+      profileCache[pub] = d;
       if (ME) { renderTabs(); if (cur) draw(); }
-    }).catch(() => { delete profileCache['loading:' + pub]; });
+    });
   }
   return w;
 }
@@ -634,12 +654,19 @@ function editProfile() {
       const convert=async f=>{
         if(!f)return null;
         if(f.size>2*1024*1024)throw Error('Each image must be 2 MB or smaller.');
-        // Keep GIF animation intact. Optimize regular images for reliable relay storage.
-        if(f.type==='image/gif')return await readURL(f);
+        // Keep profile images small enough for public Gun relays to replicate reliably.
+        // Animated GIFs are kept only when already small; large GIFs are rejected with guidance.
+        if(f.type==='image/gif'){
+          if(f.size>45000) throw Error('For profile pictures, please use a GIF under 45 KB or choose a JPG/PNG. Large GIFs may not sync to other users.');
+          return await readURL(f);
+        }
         return await shrink(f);
       };
       const pic=await convert(q('#ppic').files[0]), banner=await convert(q('#pbanner').files[0]);
       const profile={about:q('#pabout').value.trim(),pic:clearPic?'':(pic||old.pic||''),banner:clearBanner?'':(banner||old.banner||'')};
+      if ((profile.pic.length + profile.banner.length) > 145000) {
+        throw Error('Your profile images are still too large to sync. Try a smaller picture or banner.');
+      }
       btn.textContent='Saving profile…';
       gun.get('~'+ME.pub).get('porch').get('profile').put(profile,ack=>{
         if(ack && ack.err){btn.disabled=false;btn.textContent='Try again';say('Could not save your profile. Check your connection and try again.');return;}
@@ -659,15 +686,22 @@ function shrink(f) {
     const u = URL.createObjectURL(f), im = new Image();
     im.onload = () => {
       URL.revokeObjectURL(u);
-      let sc = Math.min(1, 900 / Math.max(im.width, im.height)), q = .78, out = '';
-      for (let k = 0; k < 6; k++) {
-        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * sc)); cv.height = Math.max(1, Math.round(im.height * sc));
-        const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
-        out = cv.toDataURL('image/jpeg', q); if (out.length < 240000) break; q = Math.max(.45, q - .1); sc *= .8;
+      let sc = Math.min(1, 600 / Math.max(im.width, im.height)), q = .72, out = '';
+      for (let k = 0; k < 10; k++) {
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(im.width * sc));
+        cv.height = Math.max(1, Math.round(im.height * sc));
+        const x = cv.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+        x.drawImage(im, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', q);
+        if (out.length <= 65000) break;
+        if (q > .42) q -= .07; else sc *= .82;
       }
+      if (out.length > 65000) { rej(new Error('This image is too detailed to sync. Please choose a smaller image.')); return; }
       res(out);
     };
-    im.onerror = () => rej(new Error('Could not read that picture.'));
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Could not read that picture.')); };
     im.src = u;
   });
 }
@@ -724,10 +758,35 @@ let cur = null;
 const keyOf = n => n.trim().toLowerCase().replace(/\s+/g, '-');
 const dmKey = (a, b) => 'porch-v1-dm-' + [a, b].sort().join('|');
 
+// Gun can keep a local copy of a node and, after a tab has been offline,
+// may not automatically ask every peer for that node again. Re-request the
+// active public conversation roots periodically so both accounts catch up.
+const porchRefreshSouls = new Set();
+function porchTrackSoul(soul) {
+  if (typeof soul === 'string' && soul) porchRefreshSouls.add(soul);
+}
+function porchRefreshSharedData() {
+  if (document.visibilityState === 'hidden' || !gun || !gun._ || !gun._.on) return;
+  const peers = gun._.opt && gun._.opt.peers;
+  if (!peers || !Object.keys(peers).length) return;
+  for (const soul of porchRefreshSouls) {
+    try {
+      gun._.on('out', { '#': 'porch_refresh_' + Math.random().toString(36).slice(2), get: { '#': soul } });
+    } catch (e) {}
+  }
+}
+// Re-ask every 25 seconds, and immediately when the user returns to the tab.
+setInterval(porchRefreshSharedData, 25000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') porchRefreshSharedData();
+});
+
 function subscribe(c) {
+  if (c.node && c.node._) porchTrackSoul(c.node._.get);
   c.node.map().on((m, id) => ingest(c, m));      // history and sync (Gun)
   listen(c.topic, m => ingest(c, m));            // instant (MQTT)
   listen(c.topic + '/v', p => gotChunk(c, p));   // short videos (live only)
+  porchRefreshSharedData();
 }
 async function ingest(c, m) {
   if (!m || !m.sig || !m.pub || !m.cid) return;
@@ -937,11 +996,20 @@ async function deleteChatMessage(c,m){
   }catch(e){say('Could not delete that message. Check your connection.');}
 }
 
+// Basic client-side Safe Chat filter. This is a convenience filter, not a guarantee or server-enforced moderation.
+const SAFE_CHAT_TERMS = ['fuck','shit','bitch','asshole','bastard','motherfucker','cunt','nigger','faggot'];
+function safeChatAllowed(text){
+  const normalized=String(text||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[@4]/g,'a').replace(/[!1|]/g,'i').replace(/[3]/g,'e').replace(/[0]/g,'o').replace(/[$5]/g,'s').replace(/[7]/g,'t').replace(/[^a-z]+/g,' ');
+  const hit=SAFE_CHAT_TERMS.find(word=>new RegExp('(^| )'+word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'( |$)').test(normalized));
+  if(hit){say('Safe Chat blocked that message. Please keep Porch respectful.');return false;}
+  return true;
+}
 let last = 0;
 $('send').onsubmit = async e => {
   e.preventDefault();
   let t = $('txt').value.trim(); const now = Date.now();
   if ((!t && !pend) || now - last < 400 || !cur) return;
+  if(t && !safeChatAllowed(t))return;
   last = now; $('txt').value = ''; t = slash(t);
   const c = cur, cid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)), a = pend; pend = null; showPrev();
   const body = { t, ts: now };
@@ -984,6 +1052,7 @@ $('send').onsubmit = async e => {
 gun.on('auth', () => {
   ls.set('porch_login_failures', 0);
   ME = { alias: pendingAlias || user.is.alias || 'me', pub: user.is.pub, pair: user._.sea };
+  porchTrackSoul('~' + ME.pub);
   gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); } });
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
@@ -1225,6 +1294,7 @@ function startServerChat(id){
 async function sendServerMessage(id){
   const input=$('svchatinput'); if(!input)return;
   const t=input.value.trim(); if(!t)return;
+  if(!safeChatAllowed(t))return;
   if(t.length>1000)return say('Server messages must be 1,000 characters or less.');
   const member=await once(serverRoot().get(id).get('members').get(ME.pub));
   const server=porchServers[id];
@@ -1293,7 +1363,7 @@ async function openServerPanel(id, wantedChannel='general'){
   b.querySelector('#svinvite').onclick=()=>createInviteUI(id);b.querySelector('#svclose').onclick=()=>{$('modal').hidden=true;openServerChatId='';};
   b.querySelector('#svleave').onclick=async()=>{if(!confirm('Leave '+s.name+'? You can rejoin later if it is public or you get another invite.'))return;if(owner){const members=await once(serverRoot().get(id).get('members'))||{};const next=Object.entries(members).filter(([pub,m])=>pub!==ME.pub&&m&&m.pub).sort((a,c)=>(a[1].joined||0)-(c[1].joined||0))[0];if(next){const [nextPub,nextMember]=next;serverRoot().get(id).get('owner').put(nextPub);serverRoot().get(id).get('members').get(nextPub).put({...nextMember,role:'owner'});serverRoot().get(id).get('ownerName').put(nextMember.alias||'Porch user');}else{if(!confirm('You are the last member. Leaving will delete this server. Continue?'))return;s.deleted=true;serverRoot().get(id).get('deleted').put({by:ME.pub,at:Date.now()});serverRoot().get(id).get('owner').put(null);gun.get('porch-v2-public-directory').get(id).put(null);}}serverRoot().get(id).get('members').get(ME.pub).put(null);user.get('porch').get('servers').get(id).put(null);delete porchServers[id];activeServer='';paintServers();$('modal').hidden=true;openServerChatId='';say(owner?'You left the server. Ownership was transferred to the next member.':'You left the server.');};
   if(owner)b.querySelector('#svdelete').onclick=()=>{if(!confirm('Delete '+s.name+' for everyone? This cannot be undone.'))return;s.deleted=true;serverRoot().get(id).get('deleted').put({by:ME.pub,at:Date.now()});serverRoot().get(id).get('owner').put(null);gun.get('porch-v2-public-directory').get(id).put(null);user.get('porch').get('servers').get(id).put(null);delete porchServers[id];activeServer='';paintServers();$('modal').hidden=true;openServerChatId='';say('Server deletion requested.');};
-  b.querySelector('#svchatform').onsubmit=async e=>{e.preventDefault();const input=b.querySelector('#svchatinput'),t=input.value.trim();if(!t)return;if(t.length>1000)return say('Messages must be 1,000 characters or less.');const cid=randomToken(10),body={serverId:id,channelId:selected,cid,t,ts:Date.now(),replyTo:pendingReplyTo||'',pinned:false};try{const sig=await SEA.sign(body,ME.pair);const msg={...body,pub:ME.pub,a:ME.alias,sig};await new Promise((resolve,reject)=>channelNode(id,selected).get(cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));input.value='';pendingReplyTo='';input.placeholder='Message #'+channels[selected].name;}catch(e){say('Could not send the channel message.');}};
+  b.querySelector('#svchatform').onsubmit=async e=>{e.preventDefault();const input=b.querySelector('#svchatinput'),t=input.value.trim();if(!t)return;if(!safeChatAllowed(t))return;if(t.length>1000)return say('Messages must be 1,000 characters or less.');const cid=randomToken(10),body={serverId:id,channelId:selected,cid,t,ts:Date.now(),replyTo:pendingReplyTo||'',pinned:false};try{const sig=await SEA.sign(body,ME.pair);const msg={...body,pub:ME.pub,a:ME.alias,sig};await new Promise((resolve,reject)=>channelNode(id,selected).get(cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));input.value='';pendingReplyTo='';input.placeholder='Message #'+channels[selected].name;}catch(e){say('Could not send the channel message.');}};
   if(owner){b.querySelector('#svaddchannel').onclick=()=>{const name=prompt('New text channel name (letters, numbers, hyphens):');if(!name)return;const clean=name.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Enter a valid channel name.');if(channelIds().some(cid=>channels[cid].name===clean))return say('That channel already exists.');const cid=randomToken(8);const c={id:cid,name:clean,created:Date.now(),createdBy:ME.pub};channels[cid]=c;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);};
     b.querySelector('#svchannels').addEventListener('contextmenu',e=>{const btn=e.target.closest('button');if(!btn)return;e.preventDefault();const cid=channelIds().find(x=>btn.textContent==='# '+channels[x].name);if(!cid)return;const c=channels[cid];const action=prompt('Type R to rename this channel, or D to delete it.');if(!action)return;if(action.toLowerCase()==='r'){const v=prompt('New channel name:',c.name);if(!v)return;const clean=v.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').slice(0,24);if(!clean)return say('Invalid channel name.');c.name=clean;serverRoot().get(id).get('channels').get(cid).put(c);openServerPanel(id,cid);}else if(action.toLowerCase()==='d'){if(channelIds().length<=1)return say('A server must keep at least one text channel.');if(!confirm('Delete #'+c.name+' and its channel history?'))return;c.deleted=true;serverRoot().get(id).get('channels').get(cid).put({deleted:true,deletedAt:Date.now()});if(selected===cid)selected=channelIds().find(x=>x!==cid)||'general';openServerPanel(id,selected);}});
   }
@@ -1315,6 +1385,7 @@ async function setChannelPinned(id,channelId,m,pinned){
 async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!confirm('Delete this channel message for everyone?'))return;const body={serverId:id,channelId,cid:m.cid,deleted:true,ts:Date.now()};try{const msg={...body,pub:ME.pub,a:ME.alias,sig:await SEA.sign(body,ME.pair)};await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));const key=id+':'+channelId;serverChatCache[key][m.cid]={cid:m.cid,pub:ME.pub,a:ME.alias,deleted:true,ts:body.ts};if(activeServer===id&&openServerChatId===key){const log=$('svchatlog');if(log){log.innerHTML='';Object.values(serverChatCache[key]).sort((a,b)=>a.ts-b.ts).forEach(x=>{const row=h('div','server-chat-msg');row.appendChild(h('b','',x.a));row.appendChild(h('p','deleted-note','Message deleted'));log.appendChild(row);});}}}catch(e){say('Could not delete that channel message.');}}
 
 $('serverAdd').onclick=createServerUI;
+$('serverAddMobile').onclick=createServerUI;
 if(location.hash.includes('invite=')){
   const tok=location.hash.split('invite=')[1].split('&')[0];
   const wait=setInterval(()=>{if(ME){clearInterval(wait);redeemInvite(tok);}},300);
