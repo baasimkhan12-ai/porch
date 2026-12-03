@@ -1139,32 +1139,22 @@ function renderReqs() {
 
 // ---- UI
 function switchTo(id) {
-  if (id === 'bot:porch' && !convs['bot:porch']) ensurePorchBot();
-  const next = convs[id];
-  if (!next) { say('That chat is not available.'); return; }
-  cur = next; cur.unread = 0;
+  cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'bot' ? '🤖 Porch Bot' : (cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name);
   $('ctopic').textContent = cur.kind === 'bot' ? 'Automated helper · commands: /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept'));
   $('voiceCall').hidden = !(cur.kind==='f' && cur.mutual);
-  $('txt').placeholder = cur.kind === 'bot' ? 'Message Porch Bot…' : (cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name);
-  $('txt').disabled = false;
-  $('send').hidden = false;
+  $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
-}
-function openPorchBot() {
-  if (!ME) { say('Please log in first.'); return; }
-  ensurePorchBot();
-  switchTo('bot:porch');
 }
 function renderTabs() {
   const g = $('chans'), d = $('dms'); g.innerHTML = ''; d.innerHTML = '';
   Object.values(convs).forEach(c => {
     const b = h('button', 'ch' + (c === cur ? ' on' : ''));
     if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name + (c.mutual ? '' : ' (pending)'))); }
-    else if(c.kind==='bot'){b.id='porchBotChatButton';b.type='button';b.title='Open Porch Bot';b.setAttribute('aria-label','Open Porch Bot chat');b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
+    else if(c.kind==='bot'){b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
     else { b.appendChild(h('span', 'hash', '#')); b.appendChild(h('span', 'nm', c.name.toLowerCase())); }
     if (c.unread) b.appendChild(h('span', 'badge', c.unread));
-    b.onclick = c.kind === 'bot' ? (e) => { e.preventDefault(); e.stopPropagation(); openPorchBot(); } : () => switchTo(c.id);
+    b.onclick = () => switchTo(c.id);
     (c.kind === 'g' ? g : d).appendChild(b);
   });
   if (!d.children.length) d.appendChild(h('small', '', 'No friends yet. Tap + to add one.'));
