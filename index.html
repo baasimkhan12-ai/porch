@@ -270,6 +270,37 @@
     .server-members{max-height:180px;overflow:auto}
     .mbox{max-width:100vw}
   }
+
+  /* Mobile usability pass: keep the app fitted to the phone viewport and make
+     server creation/join controls reachable without desktop-style scrolling. */
+  @media (max-width: 600px) {
+    html, body { height:100%; min-height:100%; width:100%; overflow:hidden; overscroll-behavior:none; }
+    #app { height:100dvh; min-height:0; width:100%; overflow:hidden; }
+    .chat { height:100dvh; min-height:0; display:flex; flex-direction:column; }
+    .chat > header { flex:0 0 auto; min-width:0; }
+    #reqs, .note { flex:0 0 auto; }
+    #msgs { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+    form#send { flex:0 0 auto; padding-bottom:max(9px, env(safe-area-inset-bottom)); }
+    .mobile-server-add { flex:0 0 auto; min-height:38px; font-size:14px; }
+    .burger { flex:0 0 auto; min-width:38px; min-height:38px; }
+    .modal { position:fixed; inset:0; display:flex; align-items:stretch; justify-content:center; padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom); overflow-y:auto; -webkit-overflow-scrolling:touch; }
+    .server-card, .server-card.chatting { width:100%; max-width:600px; max-height:none; min-height:0; margin:auto 0; overflow:visible; padding:14px; }
+    .server-card .mhd { position:sticky; top:0; z-index:2; background:var(--bg1); padding:4px 0 10px; }
+    .server-card label { font-size:14px; }
+    .server-card input, .server-card select { width:100%; min-width:0; min-height:44px; font-size:16px; }
+    .server-card .btnrow { display:grid; grid-template-columns:1fr; gap:8px; }
+    .server-card .btnrow button, .server-card button { min-height:42px; touch-action:manipulation; }
+    .server-card .primary { width:100%; }
+    .public-server-results { max-height:30dvh; }
+    .server-layout { grid-template-columns:minmax(0,1fr); }
+    .server-channel-side, .server-main { min-width:0; width:100%; }
+    .server-chat-wrap { min-width:0; }
+    .server-chat-log { height:34dvh; max-height:320px; min-height:140px; }
+    .server-chat-send input { font-size:16px; }
+    .server-chat-send button { min-width:64px; min-height:42px; }
+    .server-members { max-height:24dvh; }
+  }
+
 </style>
 
 <script>
@@ -306,13 +337,8 @@ function netUi() {
 }
 gun.on('hi', () => { net++; netUi(); });
 gun.on('bye', () => { net = Math.max(0, net - 1); netUi(); });
-fetch('https://raw.githubusercontent.com/wiki/amark/gun/volunteer.dht.md')
-  .then(r => r.text())
-  .then(t => {
-    const urls = [...new Set((t.match(/(?:wss?|https?):\/\/[^\s|)"'<>\]]+/g) || []).filter(u => /\/gun\/?$/.test(u)))];
-    urls.sort(() => Math.random() - .5);
-    if (urls.length) gun.opt({ peers: urls.slice(0, 4) });
-  }).catch(() => {});
+// Keep the explicitly configured Porch relays. Do not replace them with
+// a random volunteer list: that list can contain stale or unreachable peers.
 
 // ---- instant delivery: public MQTT brokers (two, for backup). Gun keeps the history.
 const h53 = (str) => {
