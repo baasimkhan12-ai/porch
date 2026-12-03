@@ -538,9 +538,12 @@ function renderMembers() {
       d.appendChild(h('b', '', (m.a || 'User') + (m.pub === ME.pub ? ' (you)' : '')));
       if (m.ab) d.appendChild(h('small', '', m.ab));
       else if (m.st === 'offline') d.appendChild(h('small', '', 'Offline'));
-      const av = avatar(m.a, m.st, m.pub); av.style.cursor = 'pointer'; av.onclick = () => showProfile(m.pub, m.a, m.pub === ME.pub);
-      r.appendChild(av); r.appendChild(d); d.style.cursor = 'pointer'; d.onclick = () => showProfile(m.pub, m.a, m.pub === ME.pub);
-      if (m.pub !== ME.pub) r.onclick = () => { say('Opening a private chat with ' + m.a + '…'); befriend(m.pub, m.a).then(() => say('')).catch(e => say(e.message)); };
+      const av = avatar(m.a, m.st, m.pub); av.style.cursor = 'pointer';
+      r.appendChild(av); r.appendChild(d);
+      // Open the profile on a member-row click. Do not also trigger a friend
+      // request/private-chat action through bubbling from the avatar or name.
+      if (m.pub !== ME.pub) r.onclick = () => showProfile(m.pub, m.a, false).catch(e => say(e.message));
+      else r.onclick = () => showProfile(m.pub, m.a, true).catch(e => say(e.message));
       box.appendChild(r);
     });
     if (!arr.length) box.appendChild(h('small', 'mut', 'Nobody here yet.'));
@@ -613,34 +616,30 @@ async function loadProfile(pub) {
   return profileCache[pub];
 }
 async function showProfile(pub, alias, mine=false) {
-  const profile = await loadProfile(pub), m = $('modal'); m.hidden = false; m.innerHTML = '';
+  // Open the profile window immediately; load network data after it is visible.
+  const m = $('modal'); m.hidden = false; m.innerHTML = '';
   const b = h('div', 'mbox profile-card');
   const close = h('button','x','✕'); close.onclick=()=>m.hidden=true;
-  const banner = h('img','profile-banner'); banner.alt='Profile banner'; if (profile.banner) banner.src=profile.banner;
+  const banner = h('img','profile-banner'); banner.alt='Profile banner';
   const head = h('div','profile-head'); head.appendChild(avatar(alias,'',pub));
-  const info=h('div'); info.appendChild(h('b','',alias)); info.appendChild(h('p','mut',profile.about || 'No profile bio yet.')); head.appendChild(info);
+  const info=h('div'); info.appendChild(h('b','',alias));
+  const bio=h('p','mut','Loading profile…'); info.appendChild(bio); head.appendChild(info);
   b.appendChild(close); b.appendChild(banner); b.appendChild(head);
+  let dm=null;
   if (mine) { const edit=h('button','btn','Edit profile'); edit.onclick=()=>editProfile(); b.appendChild(edit); }
-  else {
-    const dm=h('button','btn','Message');
-    const friendship = await once(user.get('porch').get('friends').get(pub));
-    if (friendship && friendship.a) {
-      dm.textContent = 'Open private chat';
-      dm.onclick = async () => {
-        try {
-          const epub = await once(gun.get('~' + pub).get('epub'));
-          if (!epub) throw new Error('Could not load their encryption key. Try again.');
-          await openFriend(pub, friendship.a || alias, epub);
-          switchTo('f:' + pub); m.hidden = true;
-        } catch (e) { say(e.message); }
-      };
-    } else {
-      dm.textContent = 'Send friend request';
-      dm.onclick=()=>befriend(pub,alias).then(()=>{m.hidden=true;}).catch(e=>say(e.message));
-    }
-    b.appendChild(dm);
-  }
+  else { dm=h('button','btn','Open private chat'); dm.disabled=false; dm.onclick=async()=>{
+      dm.disabled=true; dm.textContent='Opening chat…';
+      try {
+        await openOrRequestFriend(pub, alias);
+        m.hidden=true;
+      } catch(e) { say(e.message||'Could not open chat.'); dm.disabled=false; dm.textContent='Try again'; }
+    }; b.appendChild(dm); }
   m.appendChild(b);
+  loadProfile(pub).then(profile=>{
+    if(m.hidden || !b.isConnected)return;
+    bio.textContent=profile.about||'No profile bio yet.';
+    if(profile.banner)banner.src=profile.banner;
+  }).catch(()=>{if(bio.isConnected)bio.textContent='Profile details could not load.';});
 }
 function editProfile() {
   const m=$('modal'); m.hidden=false; m.innerHTML=''; const b=h('div','mbox profile-card');
@@ -950,12 +949,66 @@ function joinGroup(name) {
 }
 
 async function openFriend(pub, alias, epub) {
+  if (!ME || !pub || pub === ME.pub) throw new Error('That private chat is not available.');
   const id = 'f:' + pub;
-  if (convs[id]) return;
-  const secret = await SEA.secret(epub, ME.pair); if (!secret) throw new Error('Could not establish private-chat encryption. Please try again.');
-  const c = mkConv({ id, kind: 'f', name: alias, pub, secret, mutual: false, topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
-  gun.get('~' + pub).get('porch').get('friends').get(ME.pub).on(d => { c.mutual = !!(d && d.a); if(c.mutual) user.get('porch').get('friends').get(pub).put({a:alias,ts:Number(d.ts)||Date.now()}); renderTabs(); });
+  let c = convs[id];
+  if (!c) {
+    const secret = await SEA.secret(epub, ME.pair);
+    if (!secret) throw new Error('Could not establish private-chat encryption. Please try again.');
+    c = mkConv({ id, kind: 'f', name: alias || 'Friend', pub, secret, mutual: false, topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
+  } else {
+    c.name = alias || c.name || 'Friend';
+  }
+  // The accepted friendship is published on the other user's public profile.
+  // Listen to that record as well as our own friend list, because the sender's
+  // local copy can take a moment to synchronize after the recipient accepts.
+  gun.get('~' + pub).get('porch').get('friends').get(ME.pub).on(d => {
+    if (d && d.a) {
+      c.mutual = true;
+      user.get('porch').get('friends').get(pub).put({ a: alias || d.a, ts: Number(d.ts) || Date.now() });
+    }
+    renderTabs();
+  });
+  user.get('porch').get('friends').get(pub).on(d => {
+    if (d && d.a) { c.mutual = true; renderTabs(); }
+  });
   renderReqs(); renderTabs();
+  return c;
+}
+
+function putFriendRecord(node, value, label) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) { settled = true; reject(new Error(label + ' did not sync. Check your connection and try again.')); }
+    }, 8000);
+    node.put(value, ack => {
+      if (settled) return;
+      if (ack && ack.err) { settled = true; clearTimeout(timer); reject(new Error(ack.err)); }
+      else { settled = true; clearTimeout(timer); resolve(); }
+    });
+  });
+}
+
+async function openOrRequestFriend(pub, hint) {
+  if (!pub || pub === ME.pub) throw new Error('You cannot open a private chat with yourself.');
+  const [mine, theirs, epub] = await Promise.all([
+    once(user.get('porch').get('friends').get(pub)),
+    once(gun.get('~' + pub).get('porch').get('friends').get(ME.pub)),
+    once(gun.get('~' + pub).get('epub'))
+  ]);
+  if (mine && mine.a || theirs && theirs.a) {
+    if (!epub) throw new Error('Could not load their encryption key. Try again.');
+    const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || mine?.a || theirs?.a || 'Friend';
+    // Repair the local mirror when the other person has already accepted.
+    if ((!mine || !mine.a) && theirs && theirs.a) {
+      await putFriendRecord(user.get('porch').get('friends').get(pub), { a: alias, ts: Number(theirs.ts) || Date.now() }, 'Friend list');
+    }
+    await openFriend(pub, alias, epub);
+    switchTo('f:' + pub);
+    return;
+  }
+  await sendFriendRequest(pub, hint);
 }
 
 async function findUser(name) {
@@ -990,19 +1043,26 @@ async function sendFriendRequest(pub, hint) {
 }
 async function befriend(pub, hint) { return sendFriendRequest(pub, hint); }
 async function acceptFriendRequest(pub, hint) {
+  if (!pub || pub === ME.pub) throw new Error('That friend request is invalid.');
   const epub = await once(gun.get('~' + pub).get('epub'));
   if (!epub) throw new Error('Could not load that user yet. Try again in a moment.');
   const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || 'Friend';
   const ts = Date.now();
-  user.get('porch').get('friends').get(pub).put({ a: alias, ts });
-  gun.get('~' + pub).get('porch').get('friends').get(ME.pub).put({ a: ME.alias, ts });
+  // Wait for both sides of the friendship to be written before removing the
+  // request. This prevents a successful-looking accept that never reaches
+  // the person who originally sent it.
+  await Promise.all([
+    putFriendRecord(user.get('porch').get('friends').get(pub), { a: alias, ts }, 'Your friend list'),
+    putFriendRecord(gun.get('~' + pub).get('porch').get('friends').get(ME.pub), { a: ME.alias, ts }, 'Friend notification')
+  ]);
   gun.get('porch-v1-requests').get(ME.pub).get(pub).put(null);
   gun.get('porch-v1-inbox-' + ME.pub).get(pub).put(null);
   delete reqs[pub];
-  const existingConv=convs['f:'+pub];
-  if(existingConv){existingConv.mutual=true;existingConv.name=alias;renderTabs();}else await openFriend(pub, alias, epub);
+  await openFriend(pub, alias, epub);
+  const c = convs['f:' + pub];
+  if (c) c.mutual = true;
   switchTo('f:' + pub);
-  renderReqs();
+  renderReqs(); renderTabs();
   say('You and ' + alias + ' are now friends!');
 }
 async function addFriend(name) {
@@ -1536,16 +1596,19 @@ let activeServerChannel = 'general';
 function channelNode(id, channelId){return serverRoot().get(id).get('channelMessages').get(channelId);}
 async function openServerPanel(id, wantedChannel='general'){
   const s=porchServers[id];if(!s)return;
-  const deletedRecord=await once(serverRoot().get(id).get('deleted'));if(deletedRecord){delete porchServers[id];user.get('porch').get('servers').get(id).put(null);paintServers();return say('This server has been deleted.');}
+  const [deletedRecord,membership,banState]=await Promise.all([
+    once(serverRoot().get(id).get('deleted')),
+    once(serverRoot().get(id).get('members').get(ME.pub)),
+    once(serverRoot().get(id).get('bans').get(ME.pub))
+  ]);
+  if(deletedRecord){delete porchServers[id];user.get('porch').get('servers').get(id).put(null);paintServers();return say('This server has been deleted.');}
   activeServer=id;paintServers();
   const owner=s.owner===ME.pub;
-  const membership=await once(serverRoot().get(id).get('members').get(ME.pub));
-  const banState=await once(serverRoot().get(id).get('bans').get(ME.pub));
   if(s.deleted)return say('This server has been deleted.');
   if(banState&&banState.banned)return say('You are banned from this server.');
   if(!owner&&!membership)return say('You are not a member of this server.');
   const esc=x=>String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let channels=await once(serverRoot().get(id).get('channels'))||{};
+  let channels=(await once(serverRoot().get(id).get('channels')))||{};
   if(!Object.values(channels).some(c=>c&&c.id)){
     const general={id:'general',name:'general',created:Date.now(),createdBy:ME.pub};
     serverRoot().get(id).get('channels').get('general').put(general);channels={general};
