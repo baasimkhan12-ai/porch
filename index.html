@@ -33,11 +33,15 @@
     <div class="user" id="userbar"></div>
   </aside>
   <section class="chat">
-    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create or join a server">＋ Server</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
+    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create or join a server">＋ Server</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞 VC</button><button class="call-btn" id="unfriendBtn" type="button" hidden title="Remove this friend">Unfriend</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
     <div id="reqs"></div>
     <form id="gf" class="addf" hidden><input id="gn" maxlength="24" autocomplete="off" placeholder="New channel name (anyone who types the same name joins)"><button>Join</button></form>
     <form id="ff" class="addf" hidden><input id="fn" maxlength="21" autocomplete="off" placeholder="Username to send a friend request"><button>Send request</button></form>
     <div class="note" id="note" role="status"></div>
+    <div class="chat-tools"><input id="msgSearch" type="search" placeholder="Search this chat…" aria-label="Search messages"><button id="clearSearch" type="button">Clear</button></div>
+    <div id="pinnedStrip" class="pinned-strip" hidden></div>
+    <div id="typingStrip" class="typing-strip" aria-live="polite"></div>
+    <div id="replyStrip" class="reply-strip" hidden></div>
     <div id="msgs"></div>
     <div id="prev" hidden></div>
     <form id="send"><button type="button" id="att" title="Send a picture or short video">＋</button><input type="file" id="file" accept="image/*,video/*" hidden><input id="txt" maxlength="500" autocomplete="off" placeholder="Message…"><button class="sb">Send</button></form>
@@ -236,6 +240,17 @@
   .server-delete{float:right;border:0;background:transparent;color:var(--mut);font-size:11px;cursor:pointer}
   .server-delete:hover{color:#ef6464}
   .server-chat-msg p{margin:3px 0 0;white-space:pre-wrap}
+  body { --chat-font-size:18px; }
+  #msgs .mb p { font-size:var(--chat-font-size); }
+  .chat-tools{display:flex;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--bg1)}
+  .chat-tools input{margin:0;min-width:0;flex:1;padding:7px 10px}
+  .chat-tools button,.msg-tools button{border:1px solid var(--line);background:var(--bg2);border-radius:7px;padding:5px 8px;color:var(--ink)}
+  .msg-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .msg-tools button{font-size:12px}
+  .reply-strip{padding:6px 10px;background:var(--bg3);border-left:3px solid var(--acc2);color:var(--mut);font-size:13px}
+  .pinned-strip{padding:7px 10px;background:var(--bg3);border-bottom:1px solid var(--line);font-size:13px;color:var(--acc2)}
+  .typing-strip{padding:4px 10px;color:var(--mut);font-size:13px;min-height:22px}
+  .call-btn{border:1px solid var(--line);background:var(--bg1);border-radius:9px;padding:6px 10px;color:var(--ink)} .msg-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.msg-reactions button{border:1px solid var(--line);background:var(--bg1);border-radius:999px;padding:2px 8px;font-size:14px}.msg-reactions button.active{border-color:var(--acc2);color:var(--acc2)}
   .server-msg-tools{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.server-msg-tools button,.server-reactions button{font-size:13px;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg1)}.server-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.server-reactions button.active{border-color:var(--acc2);color:var(--acc2)}.server-pinned{font-size:12px;color:var(--acc2);margin-top:5px}.server-role{font-size:11px;color:var(--acc2);margin-left:5px}.server-member select{width:auto;max-width:110px;padding:4px;font-size:12px}
   .server-chat-send{display:flex;gap:7px}
   .server-chat-send input{margin:0;min-width:0;flex:1}
@@ -440,12 +455,13 @@ if (saved && saved.pair && saved.alias) {                 // came back: log in a
 
 // ---- look & settings
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const prefs = Object.assign({ theme: 'arcade', accent: '', status: 'online', about: '', sound: true, compact: false }, ls.get('porch_prefs', {}));
+const prefs = Object.assign({ theme: 'arcade', accent: '', status: 'online', about: '', sound: true, compact: false, fontSize: 18, desktopNotify: false }, ls.get('porch_prefs', {}));
 const THEMES = { arcade: ['Neon Arcade', '#a259ff', '#00e5ff'], matrix: ['Matrix', '#00ff66', '#b6ff00'], cyber: ['Cyberpunk', '#fcee09', '#ff2a6d'], lava: ['Lava', '#ff4d2e', '#ffb020'], frost: ['Frost', '#4cc9ff', '#9bffea'], light: ['Daylight', '#6a3df0', '#0aa6c9'], christmas: ['Christmas 🎄', '#e53945', '#f5d76e'], eid: ['Eid 🌙', '#d5b45c', '#72e0ba'], halloween: ['Halloween 🎃', '#ff7a18', '#b5ff3b'], diwali: ['Diwali 🪔', '#ffb52e', '#ff5d3d'] };
 const STAT = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb', invisible: 'Invisible' };
 function applyPrefs() {
   document.body.dataset.theme = prefs.theme;
   document.body.classList.toggle('compact', prefs.compact);
+  document.body.style.setProperty('--chat-font-size', Math.max(14,Math.min(24,+prefs.fontSize||18))+'px');
   if (prefs.accent) document.body.style.setProperty('--acc', prefs.accent); else document.body.style.removeProperty('--acc');
 }
 function savePrefs() { ls.set('porch_prefs', prefs); applyPrefs(); beat(); renderUser(); }
@@ -560,6 +576,8 @@ function openSettings() {
     <label>About me <input id="sab" maxlength="60" placeholder="Playing Elden Ring…"></label>
     <label class="chk"><input type="checkbox" id="ssnd"> Notification sounds</label>
     <label class="chk"><input type="checkbox" id="scmp"> Compact messages</label>
+    <label>Chat text size <select id="sfont"><option value="14">Small</option><option value="16">Medium</option><option value="18">Default</option><option value="20">Large</option><option value="24">Extra large</option></select></label>
+    <label class="chk"><input type="checkbox" id="snotify"> Desktop notifications (when permitted)</label>
     <h4>Change password</h4><div class="two"><input id="po" type="password" placeholder="Current" autocomplete="current-password"><input id="pn" type="password" placeholder="New (6+ characters)" autocomplete="new-password"></div>
     <button class="btn" id="pgo" type="button">Change password</button>
     <button class="btn danger" id="out2" type="button">Log out</button>`;
@@ -580,6 +598,8 @@ function openSettings() {
   q('#sab').value = prefs.about; q('#sab').onchange = e => { prefs.about = e.target.value.trim(); savePrefs(); };
   q('#ssnd').checked = prefs.sound; q('#ssnd').onchange = e => { prefs.sound = e.target.checked; savePrefs(); if (prefs.sound) ping(); };
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
+  q('#sfont').value=String(prefs.fontSize||18); q('#sfont').onchange=e=>{prefs.fontSize=+e.target.value;savePrefs();};
+  q('#snotify').checked=!!prefs.desktopNotify; q('#snotify').onchange=async e=>{if(e.target.checked&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();prefs.desktopNotify=e.target.checked&&('Notification'in window)&&Notification.permission==='granted';e.target.checked=prefs.desktopNotify;savePrefs();};
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
     if (n.length < 6) return say('New password must be at least 6 characters.');
@@ -631,6 +651,8 @@ async function showProfile(pub, alias, mine=false) {
       dm.onclick=()=>befriend(pub,alias).then(()=>{m.hidden=true;}).catch(e=>say(e.message));
     }
     b.appendChild(dm);
+    const block=h('button','btn danger','Block user'); block.type='button'; block.onclick=async()=>{if(!confirm('Block '+alias+' on this device? Their messages will be hidden here.'))return;const old=await once(user.get('porch').get('blocked'))||{};old[pub]={pub,alias,at:Date.now()};user.get('porch').get('blocked').put(old);ls.set('porch_blocked',old);m.hidden=true;say('User blocked on this device.');};b.appendChild(block);
+    const report=h('button','btn','Report user'); report.type='button'; report.onclick=()=>{const reason=prompt('Briefly describe the concern (do not include private information):');if(!reason)return;gun.get('porch-v1-reports').get(randomToken(16)).put({reportedPub:pub,reportedAlias:String(alias||'').slice(0,20),reporter:ME.pub,reason:String(reason).slice(0,300),at:Date.now()});say('Report submitted to the public report queue. This prototype has no dedicated moderation team.');};b.appendChild(report);
   }
   m.appendChild(b);
 }
@@ -781,6 +803,8 @@ const TOPICS = { general: 'Welcome to Porch. Be nice, have fun.', gaming: 'What 
 // ---- conversations: groups ('g:') and friend chats ('f:')
 const convs = {};
 let cur = null;
+let replyDraft = null, editTarget = null, searchTerm = '';
+const typingPeers = {}; let typingTimer = null;
 const keyOf = n => n.trim().toLowerCase().replace(/\s+/g, '-');
 const dmKey = (a, b) => 'porch-v1-dm-' + [a, b].sort().join('|');
 
@@ -812,6 +836,7 @@ function subscribe(c) {
   c.node.map().on((m, id) => ingest(c, m));      // history and sync (Gun)
   listen(c.topic, m => ingest(c, m));            // instant (MQTT)
   listen(c.topic + '/v', p => gotChunk(c, p));   // short videos (live only)
+  listen(c.topic + '/typing', p => { if(!p||!p.pub||p.pub===ME.pub)return; typingPeers[c.id]=p.stop?'':String(p.a||'Someone')+' is typing…'; if(cur===c) $('typingStrip').textContent=typingPeers[c.id]; });
   porchRefreshSharedData();
 }
 async function ingest(c, m) {
@@ -819,6 +844,7 @@ async function ingest(c, m) {
   try {
     const v = await SEA.verify(m.sig, m.pub);            // proves who really wrote it
     if (!v) return;
+    const blocked=ls.get('porch_blocked',{}); if(blocked&&blocked[m.pub]&&m.pub!==ME.pub)return;
     if (v.deleted === true && v.cid === m.cid) {
       const prior = c.cids.get(m.cid);
       if (prior && prior.pub !== m.pub) return;
@@ -834,15 +860,15 @@ async function ingest(c, m) {
     if (c.kind === 'g') { if (typeof v !== 'object' || v.t !== m.t || v.ts !== m.ts || v.img !== m.img || v.vm !== m.vm) return; data = v; }
     else { data = await SEA.decrypt(v, c.secret); if (!data || typeof data.t !== 'string') return; }   // only the two friends can read it
     const have = m.cid && c.cids.get(m.cid);
-    if (have) { have.pending = false; have.failed = false; if (data.ts && data.ts !== have.ts) have.ts = data.ts; if (data.t && !have.t) have.t = data.t; }
+    if (have) { have.pending = false; have.failed = false; if (data.ts && data.ts !== have.ts) have.ts = data.ts; if (typeof data.t === 'string') have.t = data.t; have.replyTo=data.replyTo||''; have.pinned=!!data.pinned; }
     else {
       const mine = m.pub === ME.pub;
-      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
+      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, replyTo:data.replyTo||'', pinned:!!data.pinned, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
       if (item.cid) c.cids.set(item.cid, item);
       c.list.push(item);
       if (!mine && item.ts > c.joined) {
         if (c !== cur) c.unread++;
-        if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) ping();
+        if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) { ping(); if(prefs.desktopNotify&&'Notification'in window&&Notification.permission==='granted'&&document.hidden) new Notification('Porch · '+item.a,{body:String(item.t||'Sent an attachment').slice(0,120)}); }
       }
     }
     renderTabs(); if (c === cur) { clearTimeout(drawTimer); drawTimer = setTimeout(draw, 80); }
@@ -866,10 +892,11 @@ function joinGroup(name) {
 
 async function openFriend(pub, alias, epub) {
   const id = 'f:' + pub;
-  if (convs[id]) return;
+  if (convs[id]) { const local=await once(user.get('porch').get('friends').get(pub)); if(local&&local.a)convs[id].mutual=true; return; }
   const secret = await SEA.secret(epub, ME.pair); if (!secret) throw new Error('Could not establish private-chat encryption. Please try again.');
-  const c = mkConv({ id, kind: 'f', name: alias, pub, secret, mutual: false, topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
-  gun.get('~' + pub).get('porch').get('friends').get(ME.pub).on(d => { c.mutual = !!(d && d.a); renderTabs(); });
+  const localFriend = await once(user.get('porch').get('friends').get(pub));
+  const c = mkConv({ id, kind: 'f', name: alias, pub, secret, mutual: !!(localFriend && localFriend.a), topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
+  gun.get('~' + pub).get('porch').get('friends').get(ME.pub).on(d => { c.mutual = !!(d && d.a); if(c.mutual) user.get('porch').get('friends').get(pub).put({a:alias,ts:Number(d.ts)||Date.now()}); renderTabs(); });
   renderReqs(); renderTabs();
 }
 
@@ -949,6 +976,8 @@ function switchTo(id) {
   cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name;
   $('ctopic').textContent = cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept');
+  $('voiceCall').hidden = cur.kind !== 'f';
+  $('unfriendBtn').hidden = cur.kind !== 'f';
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
 }
@@ -982,7 +1011,10 @@ function draw() {
   if (!cur) return;
   cur.list.sort((a, b) => a.ts - b.ts || String(a.cid).localeCompare(String(b.cid)));
   const box = $('msgs'); box.innerHTML = '';
-  const shown = cur.list.slice(-200);
+  const term=searchTerm.trim().toLowerCase();
+  const shown = cur.list.filter(m=>!term||String(m.t||'').toLowerCase().includes(term)||String(m.a||'').toLowerCase().includes(term)).slice(-200);
+  const pins=cur.list.filter(m=>m.pinned&&!m.deleted); $('pinnedStrip').hidden=!pins.length; $('pinnedStrip').textContent=pins.length?'📌 '+pins.length+' pinned message(s): '+pins.slice(-2).map(x=>x.t).join(' · '):'';
+  $('replyStrip').hidden=!replyDraft&&!editTarget; $('replyStrip').textContent=editTarget?'Editing your message — send to save, or clear it.':(replyDraft?'Replying to '+replyDraft.a+': '+String(replyDraft.t||'').slice(0,90):'');
   if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
     : 'This is the start of your private chat with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' They will see your request when they next open Porch.')));
   shown.forEach(m => {
@@ -993,21 +1025,61 @@ function draw() {
     nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
     hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not delivered yet… ' : 'sending… ') : '') + new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+    if (m.pinned&&!m.deleted) hd.appendChild(h('span','server-pinned','📌 Pinned'));
     if (mine && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
-    else if (m.t) b.appendChild(h('p', '', m.t));
+    else { if(m.replyTo){const original=cur.cids.get(m.replyTo);b.appendChild(h('div','reply-strip','↪ Reply to '+(original?original.a+': '+String(original.t||'').slice(0,75):'a message')));} if(m.t)b.appendChild(h('p', '', m.t)); }
     if (m.img && /^data:image\//.test(m.img)) { const i = h('img', 'pic'); i.src = m.img; i.alt = 'picture'; i.onclick = () => i.classList.toggle('big'); b.appendChild(i); }
     if (m.vm) {
       const u = cur.vdone[m.vm.split('|')[0]];
       if (u && /^data:video\//.test(u)) { const v = h('video', 'pic'); v.src = u; v.controls = true; v.playsInline = true; b.appendChild(v); }
       else b.appendChild(h('div', 'vwait', '🎞 Short video. It shows up if you were online when it was sent.'));
     }
+    if(!m.deleted && !m.pending){ const tools=h('div','msg-tools'); const reply=h('button','','↩ Reply');reply.onclick=()=>{replyDraft=m;editTarget=null;$('txt').focus();draw();};tools.appendChild(reply); if(mine){const edit=h('button','','✎ Edit');edit.onclick=()=>{editTarget=m;replyDraft=null;$('txt').value=m.t;$('txt').focus();draw();};tools.appendChild(edit);} const pin=h('button','',m.pinned?'Unpin':'📌 Pin');pin.onclick=()=>setChatPinned(cur,m,!m.pinned);tools.appendChild(pin); b.appendChild(tools); const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
     r.appendChild(b); box.appendChild(r);
   });
   box.scrollTop = box.scrollHeight;
 }
 
+
+const chatReactionWatches = new Map();
+function chatReactionNode(c,cid){return gun.get('porch-v1-reactions').get(h53(c.id)).get(cid);}
+async function toggleChatReaction(c,cid,emoji){
+  const node=chatReactionNode(c,cid).get(encodeURIComponent(emoji)).get(ME.pub);
+  const old=await once(node);node.put(old?null:{pub:ME.pub,at:Date.now()});
+}
+function watchChatReactions(c,cid,box){
+  const key=c.id+'|'+cid+'|'+Math.random().toString(36).slice(2);
+  const emojis=['👍','❤️','😂','🔥','🎉'];
+  emojis.forEach(emoji=>{
+    const target=chatReactionNode(c,cid).get(encodeURIComponent(emoji));
+    target.map().on((v)=>{
+      const count=Object.values((target._ && target._.put) || {}).length;
+      // Re-read the node so the displayed count includes all users, not just this client.
+      target.once(data=>{
+        const valid=data&&typeof data==='object'?Object.entries(data).filter(([k,x])=>k!=='_'&&x&&x.pub):[];
+        const btn=[...box.querySelectorAll('button')].find(b=>b.dataset.emoji===emoji);
+        if(btn){btn.dataset.emoji=emoji;btn.textContent=emoji+(valid.length?' '+valid.length:'');btn.classList.toggle('active',!!(data&&data[ME.pub]));}
+      });
+    });
+  });
+  box.querySelectorAll('button').forEach((b,i)=>b.dataset.emoji=emojis[i]);
+}
+
+async function updateChatMessage(c,m,text){
+  if(!c||!m||m.pub!==ME.pub)return;
+  const body={t:text,ts:Date.now(),replyTo:m.replyTo||'',pinned:!!m.pinned};
+  try{let payload;if(c.kind==='g'){payload={...body,pub:ME.pub,a:ME.alias,cid:m.cid,sig:await SEA.sign(body,ME.pair)};}else{const enc=await SEA.encrypt(body,c.secret);payload={pub:ME.pub,cid:m.cid,sig:await SEA.sign(enc,ME.pair)};}c.node.get(m.cid).put(payload);shout(c.topic,payload);m.t=text;m.ts=body.ts;say('Message edited ✓');}catch(e){say('Could not edit that message.');}
+}
+async function setChatPinned(c,m,pinned){
+  if(!c||!m||m.deleted)return;
+  const body={t:m.t,ts:Date.now(),replyTo:m.replyTo||'',pinned:!!pinned};
+  try{let payload;if(c.kind==='g')payload={...body,pub:ME.pub,a:ME.alias,cid:m.cid,sig:await SEA.sign(body,ME.pair)};else{const enc=await SEA.encrypt(body,c.secret);payload={pub:ME.pub,cid:m.cid,sig:await SEA.sign(enc,ME.pair)};}c.node.get(m.cid).put(payload);shout(c.topic,payload);m.pinned=!!pinned;draw();say(pinned?'Message pinned.':'Message unpinned.');}catch(e){say('Could not update pin.');}
+}
+$('msgSearch').oninput=e=>{searchTerm=e.target.value;draw();};
+$('clearSearch').onclick=()=>{$('msgSearch').value='';searchTerm='';draw();};
+$('txt').addEventListener('input',()=>{if(!cur)return;shout(cur.topic+'/typing',{pub:ME.pub,a:ME.alias});clearTimeout(typingTimer);typingTimer=setTimeout(()=>{if(cur)shout(cur.topic+'/typing',{pub:ME.pub,stop:true});},1200);});
 
 async function deleteChatMessage(c,m){
   if(!c||!m||m.pub!==ME.pub||!confirm('Delete this message for everyone?'))return;
@@ -1034,11 +1106,12 @@ let last = 0;
 $('send').onsubmit = async e => {
   e.preventDefault();
   let t = $('txt').value.trim(); const now = Date.now();
+  if(editTarget&&t){const target=editTarget;editTarget=null;$('txt').value='';await updateChatMessage(cur,target,t);draw();return;}
   if ((!t && !pend) || now - last < 400 || !cur) return;
   if(t && !safeChatAllowed(t))return;
   last = now; $('txt').value = ''; t = slash(t);
   const c = cur, cid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)), a = pend; pend = null; showPrev();
-  const body = { t, ts: now };
+  const body = { t, ts: now, replyTo:replyDraft?replyDraft.cid:'' }; replyDraft=null; draw();
   if (a && a.img) body.img = a.img;
   if (a && a.video) { const n = Math.ceil(a.video.length / 60000); body.vm = cid + '|' + n; c.vdone[cid] = a.video; }
   const item = { cid, t, ts: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm };
@@ -1074,11 +1147,52 @@ $('send').onsubmit = async e => {
   }, 10000);
 };
 
+// ---- one-to-one voice calls (WebRTC; signaling is relayed through Gun)
+let porchPC=null, porchCallId='', porchCallPeer='', porchCallRole='', porchLocalStream=null, porchRemoteAudio=null, porchIncoming=null;
+function callNode(id){return gun.get('porch-v1-voice-calls').get(id);}
+function callUI(message,showHangup=true){let box=$('voiceStatus');if(!box){box=h('div','req');box.id='voiceStatus';$('reqs').prepend(box);}box.innerHTML='';box.appendChild(h('span','',message));if(showHangup){const end=h('button','','Hang up');end.onclick=endVoiceCall;box.appendChild(end);}}
+async function setupVoicePeer(id,peer,role){
+  porchPC=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  porchCallId=id;porchCallPeer=peer;porchCallRole=role;
+  porchLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  porchLocalStream.getTracks().forEach(t=>porchPC.addTrack(t,porchLocalStream));
+  porchRemoteAudio=document.createElement('audio');porchRemoteAudio.autoplay=true;porchRemoteAudio.playsInline=true;document.body.appendChild(porchRemoteAudio);
+  porchPC.ontrack=e=>{porchRemoteAudio.srcObject=e.streams[0];porchRemoteAudio.play().catch(()=>{});};
+  porchPC.onicecandidate=e=>{if(e.candidate)callNode(id).get(role==='caller'?'callerIce':'calleeIce').set(e.candidate.toJSON());};
+  const remoteKey=role==='caller'?'calleeIce':'callerIce';
+  callNode(id).get(remoteKey).map().on(c=>{if(c&&porchPC)porchPC.addIceCandidate(new RTCIceCandidate(c)).catch(()=>{});});
+  porchPC.onconnectionstatechange=()=>{if(porchPC&&['failed','disconnected','closed'].includes(porchPC.connectionState)){callUI('Call connection ended.',false);endVoiceCall();}};
+  return porchPC;
+}
+async function startVoiceCall(){
+  if(!cur||cur.kind!=='f'||!cur.mutual)return;
+  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)return say('Voice calling is not supported by this browser.');
+  try{const id=randomToken(18),pc=await setupVoicePeer(id,cur.pub,'caller');const offer=await pc.createOffer();await pc.setLocalDescription(offer);callNode(id).put({id,from:ME.pub,to:cur.pub,fromName:ME.alias,status:'ringing',offer:pc.localDescription.toJSON(),ts:Date.now()});gun.get('porch-v1-voice-inbox').get(cur.pub).get(id).put({id,from:ME.pub,to:cur.pub,fromName:ME.alias,status:'ringing',offer:pc.localDescription.toJSON(),ts:Date.now()});callNode(id).on(async state=>{if(!state||!porchPC||porchCallId!==id)return;if(state.status==='accepted'&&state.answer&&!porchPC.currentRemoteDescription){await porchPC.setRemoteDescription(new RTCSessionDescription(state.answer));callUI('Voice call with '+cur.name);}else if(['declined','ended'].includes(state.status)){callUI('Call '+state.status+'.',false);setTimeout(endVoiceCall,1200);}});callUI('Calling '+cur.name+'…');}catch(e){endVoiceCall();say('Could not start the call. Check microphone permission and try again.');}
+}
+async function acceptVoiceCall(){if(!porchIncoming)return;const c=porchIncoming;try{const pc=await setupVoicePeer(c.id,c.from,'callee');await pc.setRemoteDescription(new RTCSessionDescription(c.offer));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);callNode(c.id).put({...c,status:'accepted',answer:pc.localDescription.toJSON()});porchIncoming=null;callNode(c.id).on(state=>{if(state&&state.status==='ended'&&porchCallId===c.id)endVoiceCall();});callUI('Voice call with '+(c.fromName||'friend'));}catch(e){endVoiceCall();say('Could not accept the call. Check microphone permission.');}}
+async function declineVoiceCall(){if(porchIncoming){callNode(porchIncoming.id).put({status:'declined',endedAt:Date.now()});porchIncoming=null;const b=$('voiceStatus');if(b)b.remove();}}
+async function endVoiceCall(){if(porchCallId){callNode(porchCallId).get('status').put('ended');}if(porchPC){porchPC.close();porchPC=null;}if(porchLocalStream){porchLocalStream.getTracks().forEach(t=>t.stop());porchLocalStream=null;}if(porchRemoteAudio){porchRemoteAudio.srcObject=null;porchRemoteAudio.remove();porchRemoteAudio=null;}porchCallId='';porchCallPeer='';porchCallRole='';const b=$('voiceStatus');if(b)b.remove();}
+$('voiceCall').onclick=()=>{if(!cur||cur.kind!=='f')return;if(!cur.mutual)return say('Friendship is still syncing. Ask them to reopen Porch, then try again.');startVoiceCall();};
+async function unfriendCurrent(){
+  if(!cur||cur.kind!=='f')return;
+  const friend=cur, pub=friend.pub, name=friend.name;
+  if(!confirm('Unfriend '+name+'? This removes the private chat from your friends list.'))return;
+  user.get('porch').get('friends').get(pub).put(null);
+  gun.get('~'+pub).get('porch').get('friends').get(ME.pub).put(null);
+  delete convs[friend.id];
+  if(porchCallPeer===pub)await endVoiceCall();
+  if(cur===friend){cur=null;switchTo('g:general');}
+  renderTabs();say('Unfriended '+name+'.');
+}
+$('unfriendBtn').onclick=unfriendCurrent;
+if(ME){} // keeps call handlers independent of login timing
+
 // ---- logged in
 gun.on('auth', () => {
   ls.set('porch_login_failures', 0);
   ME = { alias: pendingAlias || user.is.alias || 'me', pub: user.is.pub, pair: user._.sea };
   porchTrackSoul('~' + ME.pub);
+  gun.get('porch-v1-voice-inbox').get(ME.pub).map().on(async call=>{if(!call||call.status!=='ringing'||call.to!==ME.pub||porchCallId||porchIncoming)return;porchIncoming=call;const box=$('voiceStatus');if(box)box.remove();const row=h('div','req');row.id='voiceStatus';row.appendChild(h('span','',(call.fromName||'A friend')+' is calling…'));const accept=h('button','y','Accept');accept.onclick=acceptVoiceCall;const decline=h('button','','Decline');decline.onclick=declineVoiceCall;row.append(accept,decline);$('reqs').prepend(row);});
   gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); } });
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
@@ -1124,6 +1238,14 @@ gun.on('auth', () => {
     if (!d || !d.a || convs['f:' + key]) return;
     const epub = await once(gun.get('~' + key).get('epub'));
     if (epub) openFriend(key, d.a, epub);
+  });
+  // An accepted request is also written to the sender's public friend record.
+  // Watch it so the original sender gets the same friend entry and DM tab.
+  gun.get('~'+ME.pub).get('porch').get('friends').map().on(async (d,key)=>{
+    if(!d||!d.a||!key||key===ME.pub)return;
+    user.get('porch').get('friends').get(key).put({a:d.a,ts:Number(d.ts)||Date.now()});
+    const epub=await once(gun.get('~'+key).get('epub'));
+    if(epub&&!convs['f:'+key])openFriend(key,d.a,epub);
   });
   // people who added me
   const ign = new Set(ls.get('porch_ign', []));
