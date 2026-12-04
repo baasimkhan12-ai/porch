@@ -210,9 +210,10 @@
     #app { grid-template-columns:minmax(0,1fr); }
     .rail { display:none; }
     .side, .mem { position:fixed; top:0; bottom:0; z-index:30; width:min(86vw,300px); transition:transform .2s; }
-    .side { left:0; transform:translateX(-105%); }
-    .mem { right:0; transform:translateX(105%); }
-    body.sideopen .side, body.memopen .mem { transform:none; box-shadow:0 0 40px #000; }
+    .side { left:0; transform:translateX(-105%); pointer-events:none; }
+    .mem { right:0; transform:translateX(105%); pointer-events:none; }
+    body.sideopen .side, body.memopen .mem { transform:none; box-shadow:0 0 40px #000; pointer-events:auto; }
+    #chans .ch, #dms .ch { min-height:42px; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .burger { display:block; }
     .mobile-server-add { display:block; }
     .ctop { display:none; }
@@ -560,8 +561,11 @@ setInterval(beat, 25000);
 setInterval(() => { let ch = false; for (const k in members) if (Date.now() - members[k].seen > 70000) { delete members[k]; ch = true; } if (ch && ME) renderTabs(); }, 15000);
 
 function renderMembers() {
-  const box = $('mem'); box.innerHTML = '';
-  if (!ME) return;
+  const box = $('mem');
+  if (!ME) { box.innerHTML = ''; return; }
+  const sig = JSON.stringify([ME.pub, prefs.status, prefs.about, Object.entries(members).map(([k, m]) => [k, m.st, m.a, m.ab]), Object.values(convs).filter(c => c.kind === 'f').map(c => [c.pub, c.name, !!c.mutual])]) + profSig();
+  if (box.dataset.sig === sig && box.children.length) return;
+  box.dataset.sig = sig; box.innerHTML = '';
   const online = Object.entries(members).map(([pub, m]) => Object.assign({ pub }, m));
   if (prefs.status !== 'invisible') online.push({ pub: ME.pub, a: ME.alias, st: prefs.status, ab: prefs.about });
   // Friend conversations are the durable roster; presence only determines online/offline.
@@ -595,7 +599,9 @@ function renderMembers() {
 }
 function renderUser() {
   const u = $('userbar'); if (!ME) return;
-  u.innerHTML = ''; const myav = avatar(ME.alias, prefs.status === 'invisible' ? '' : prefs.status, ME.pub); myav.onclick = () => showProfile(ME.pub, ME.alias, true); myav.style.cursor = 'pointer'; u.appendChild(myav);
+  const sig = [ME.alias, prefs.status].join('|') + profSig();
+  if (u.dataset.sig === sig && u.children.length) return;
+  u.dataset.sig = sig; u.innerHTML = ''; const myav = avatar(ME.alias, prefs.status === 'invisible' ? '' : prefs.status, ME.pub); myav.onclick = () => showProfile(ME.pub, ME.alias, true); myav.style.cursor = 'pointer'; u.appendChild(myav);
   const d = h('div', 'ui'); d.appendChild(h('b', '', ME.alias)); d.appendChild(h('small', '', STAT[prefs.status])); u.appendChild(d);
   const g = h('button', 'gear', '⚙'); g.title = 'Settings'; g.onclick = openSettings; u.appendChild(g);
 }
@@ -650,6 +656,23 @@ const closeDrawers = () => document.body.classList.remove('sideopen', 'memopen')
 $('addg').onclick = () => { $('ff').hidden = true; $('gf').hidden = !$('gf').hidden; if (!$('gf').hidden) $('gn').focus(); closeDrawers(); };
 $('addf').onclick = () => { $('gf').hidden = true; $('ff').hidden = !$('ff').hidden; if (!$('ff').hidden) $('fn').focus(); closeDrawers(); };
 
+// Keep the profile action on the stable modal root so it remains reliable
+// when the profile card is rebuilt on mobile.
+$('modal').addEventListener('click', async e => {
+  const dm = e.target && e.target.closest && e.target.closest('button[data-action="open-private-chat"]');
+  if (!dm || !$('modal').contains(dm) || dm.disabled) return;
+  e.preventDefault();
+  const pub = dm.dataset.pub, alias = dm.dataset.alias || 'Porch user';
+  dm.disabled = true; dm.textContent = 'Opening chat…';
+  try {
+    await openOrRequestFriend(pub, alias);
+    $('modal').hidden = true;
+  } catch (err) {
+    say(err.message || 'Could not open chat.');
+    dm.disabled = false; dm.textContent = 'Try again';
+  }
+});
+
 // ---- public profiles (profile images/banners are intentionally public)
 async function loadProfile(pub) {
   if (profileCache[pub]) return profileCache[pub];
@@ -669,13 +692,11 @@ async function showProfile(pub, alias, mine=false) {
   b.appendChild(close); b.appendChild(banner); b.appendChild(head);
   let dm=null;
   if (mine) { const edit=h('button','btn','Edit profile'); edit.onclick=()=>editProfile(); b.appendChild(edit); }
-  else { dm=h('button','btn','Open private chat'); dm.disabled=false; dm.onclick=async()=>{
-      dm.disabled=true; dm.textContent='Opening chat…';
-      try {
-        await openOrRequestFriend(pub, alias);
-        m.hidden=true;
-      } catch(e) { say(e.message||'Could not open chat.'); dm.disabled=false; dm.textContent='Try again'; }
-    }; b.appendChild(dm); }
+  else {
+    dm=h('button','btn','Open private chat'); dm.type='button'; dm.disabled=false;
+    dm.dataset.action='open-private-chat'; dm.dataset.pub=pub; dm.dataset.alias=alias;
+    b.appendChild(dm);
+  }
   m.appendChild(b);
   loadProfile(pub).then(profile=>{
     if(m.hidden || !b.isConnected)return;
@@ -1146,20 +1167,35 @@ function switchTo(id) {
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
 }
+
+let tabsSig = '', lastNavAt = 0;
+function profSig() { return Object.keys(profileCache).filter(k => k.indexOf('watching:') !== 0).map(k => Object.values(profileCache[k] || {}).map(v => String(v).length).join('.')).join(','); }
 function renderTabs() {
+  const sig = JSON.stringify(Object.values(convs).map(c => [c.id, c.kind, c.name, c.unread || 0, c === cur, !!c.mutual, c.kind === 'f' && members[c.pub] ? members[c.pub].st : ''])) + profSig();
+  if (sig === tabsSig && $('chans').children.length) { renderMembers(); renderUser(); return; }   // nothing changed: keep the buttons you are pressing
+  tabsSig = sig;
   const g = $('chans'), d = $('dms'); g.innerHTML = ''; d.innerHTML = '';
   Object.values(convs).forEach(c => {
     const b = h('button', 'ch' + (c === cur ? ' on' : ''));
+    b.type = 'button';
+    b.dataset.conversationId = c.id;
+    b.setAttribute('aria-label', c.kind === 'bot' ? 'Open Porch Bot' : (c.kind === 'g' ? 'Open ' + c.name + ' channel' : 'Open private chat with ' + c.name));
     if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name + (c.mutual ? '' : ' (pending)'))); }
     else if(c.kind==='bot'){b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
     else { b.appendChild(h('span', 'hash', '#')); b.appendChild(h('span', 'nm', c.name.toLowerCase())); }
     if (c.unread) b.appendChild(h('span', 'badge', c.unread));
-    b.onclick = () => switchTo(c.id);
+    // Restore the original per-button click handler used by the older working build.
+    b.onclick = () => { if (Date.now() - lastNavAt < 500) return; switchTo(c.id); };
     (c.kind === 'g' ? g : d).appendChild(b);
   });
   if (!d.children.length) d.appendChild(h('small', '', 'No friends yet. Tap + to add one.'));
   renderMembers(); renderUser();
 }
+['chans', 'dms'].forEach(id => $(id).addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  const b = e.target.closest('.ch');
+  if (b && b.dataset.conversationId && convs[b.dataset.conversationId]) { lastNavAt = Date.now(); switchTo(b.dataset.conversationId); }
+}));
 $('gf').onsubmit = e => {
   e.preventDefault();
   if (joinGroup($('gn').value)) { $('gn').value = ''; $('gf').hidden = true; }
