@@ -27,14 +27,13 @@
   <aside class="side" id="side">
     <div class="shead"><b>PORCH</b><span class="conn" id="conn">Connecting…</span></div>
     <div class="scroll">
-      <button class="ch friendsbtn" id="friendsBtn" type="button"><span class="hash">👥</span><span class="nm">Friends</span><span class="badge" id="frBadge" hidden></span></button>
       <div class="sec">Text channels <button id="addg" title="New channel">+</button></div><div id="chans"></div>
       <div class="sec">Direct messages <button id="addf" title="Add a friend">+</button></div><div id="dms"></div>
     </div>
     <div class="user" id="userbar"></div>
   </aside>
   <section class="chat">
-    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="burger gm" id="gm" type="button" aria-label="Gaming mode" title="Gaming mode (landscape)">🎮</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
+    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
     <div id="reqs"></div>
     <form id="gf" class="addf" hidden><input id="gn" maxlength="24" autocomplete="off" placeholder="New channel name (anyone who types the same name joins)"><button>Join</button></form>
     <form id="ff" class="addf" hidden><input id="fn" maxlength="21" autocomplete="off" placeholder="Username to send a friend request"><button>Send request</button></form>
@@ -46,6 +45,18 @@
   <aside class="mem" id="mem"></aside>
 </div>
 <div class="modal" id="modal" hidden></div>
+
+<div id="porchRotatePrompt" hidden role="dialog" aria-modal="true" aria-labelledby="porchRotateTitle">
+  <div class="porch-rotate-card">
+    <div class="porch-rotate-icon" aria-hidden="true">📱↻</div>
+    <h2 id="porchRotateTitle">Turn your phone sideways</h2>
+    <p>Porch works best in landscape mode, just like a game.</p>
+    <button type="button" id="porchRotateTry">Try landscape mode</button>
+    <button type="button" id="porchRotateSkip">Continue in portrait</button>
+    <small id="porchRotateHelp">If your phone doesn't rotate automatically, turn it manually.</small>
+  </div>
+</div>
+
 
 <style>
   body { --bg0:#0b0714; --bg1:#120c22; --bg2:#171030; --bg3:#241a4d; --ink:#ece8ff; --mut:#9a90c4; --acc:#a259ff; --acc2:#00e5ff; --line:#2d2260; --glow:0 0 14px color-mix(in srgb, var(--acc) 60%, transparent); }
@@ -380,58 +391,17 @@
     body.sideopen::before { content:''; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:29; }
   }
 
-  /* ===== friends page, gaming prompt ===== */
-  .fhub { width:min(560px,100%); }
-  .ftabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 12px; }
-  .ftabs button { background:none; border:0; border-radius:8px; padding:6px 12px; color:var(--mut); font-weight:700; }
-  .ftabs button.on { background:var(--bg3); color:var(--ink); }
-  .ftabs .addb { background:#23a55a; color:#fff; margin-left:auto; }
-  .ftabs .addb.on { background:none; color:#3ddc84; outline:1px solid #3ddc84; }
-  #fbody { max-height:55vh; overflow-y:auto; }
-  .frow { display:flex; align-items:center; gap:12px; padding:8px; border-radius:10px; border-top:1px solid var(--line); }
-  .frow:hover { background:var(--bg3); }
-  .finfo { flex:1; min-width:0; } .finfo b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .finfo small { margin:0; text-align:left; display:block; }
-  .fact { display:flex; gap:6px; }
-  .fbtn { width:38px; height:38px; border-radius:50%; border:0; background:var(--bg0); font-size:16px; }
-  .fbtn:hover { background:var(--acc); color:#000; } .fbtn.bad:hover { background:#ff3b5c; color:#fff; }
-  .addrow { display:flex; gap:8px; } .addrow input { margin:0; }
-  .addrow button { background:var(--acc); color:#000; border:0; border-radius:8px; padding:0 16px; font-weight:800; white-space:nowrap; }
-  .friendsbtn { margin-bottom:6px; font-weight:700; }
-  .pbtns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .gmprompt { position:fixed; left:10px; right:10px; bottom:max(12px, env(safe-area-inset-bottom)); z-index:60; background:var(--bg1); border:1px solid var(--acc); border-radius:12px; padding:10px 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; box-shadow:var(--glow); }
-  .gmprompt span { flex:1; min-width:160px; } .gmprompt button { border:1px solid var(--line); background:none; border-radius:8px; padding:5px 12px; }
-  .gmprompt .y { background:var(--acc); color:#000; border-color:var(--acc); font-weight:800; }
+  /* Phone landscape prompt */
+  #porchRotatePrompt { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:22px; background:rgba(5,4,12,.96); color:#f4efff; text-align:center; }
+  #porchRotatePrompt[hidden] { display:none !important; }
+  .porch-rotate-card { width:min(390px,100%); padding:28px 22px; border:1px solid #a259ff; border-radius:18px; background:#120c22; box-shadow:0 0 30px rgba(162,89,255,.3); }
+  .porch-rotate-icon { font-size:48px; margin-bottom:12px; }
+  .porch-rotate-card h2 { margin:0 0 10px; font:800 22px Orbitron,system-ui,sans-serif; }
+  .porch-rotate-card p { color:#c7bde5; margin:0 0 20px; }
+  .porch-rotate-card button { display:block; width:100%; min-height:46px; margin:9px 0; border:1px solid #a259ff; border-radius:9px; padding:10px; font-weight:800; background:linear-gradient(90deg,#a259ff,#00e5ff); color:#090511; }
+  .porch-rotate-card button:last-of-type { background:#241a4d; color:#f4efff; border-color:#514078; }
+  .porch-rotate-card small { display:block; color:#a99dc9; line-height:1.4; margin-top:14px; }
 
-  /* ===== phone, upright: make everything fit ===== */
-  @media (max-width:640px) {
-    html, body { overflow-x:hidden; }
-    body { font-size:16px; }
-    .chat > header { padding:8px 10px; gap:8px; } .chat > header b { font-size:15px; min-width:0; }
-    #msgs { padding:10px; }
-    form#send { gap:6px; padding:8px 10px; } form#send input#txt { min-width:0; }
-    #att, #voiceNote { width:38px; flex:0 0 38px; padding:0; }
-    .sb { padding:0 14px; font-size:13px; }
-    .mb p { font-size:16px; } .msg { gap:8px; padding:4px; }
-    .av { width:34px; height:34px; font-size:14px; }
-    .mbox { padding:16px; } .themes { grid-template-columns:repeat(2,1fr); }
-    .ftabs button { padding:6px 9px; font-size:15px; }
-    .msg.mine { max-width:96%; } .pic { max-width:100%; }
-  }
-  /* ===== gaming mode: sideways layout (real landscape, or the page turned on its side) ===== */
-  body.rotated { position:fixed; top:0; left:0; width:100vh; width:100dvh; height:100vw; height:100dvw; transform-origin:0 0; transform:translateX(100vw) rotate(90deg); transform:translateX(100dvw) rotate(90deg); overflow:hidden; }
-  body.rotated #app, body.rotated .chat { height:100% !important; min-height:0; }
-  body.land { font-size:15px; }
-  body.land #app { grid-template-columns:56px 210px minmax(0,1fr) !important; }
-  body.land .rail { display:flex !important; position:static !important; transform:none !important; pointer-events:auto !important; width:auto !important; padding-top:8px; box-shadow:none !important; }
-  body.land .side { position:static !important; transform:none !important; pointer-events:auto !important; width:auto !important; box-shadow:none !important; }
-  body.land #bg, body.land::before { display:none !important; }
-  body.land .shead { padding:8px 10px; font-size:14px; } body.land .scroll { padding:4px 6px; }
-  body.land .chat > header { padding:6px 12px; } body.land .chat > header b { font-size:15px; }
-  body.land #msgs { padding:8px 12px; } body.land form#send { padding:6px 10px; } body.land .mb p { font-size:16px; }
-  body.land .av { width:30px; height:30px; font-size:13px; } body.land .user { padding:6px 8px; }
-  body.land .logo { width:36px; height:36px; font-size:16px; } body.land .ri, body.land .server-icon { width:36px; height:36px; }
-  body.land .mem { position:fixed; top:0; bottom:0; right:0; width:min(60vw,260px); z-index:30; transform:translateX(105%); transition:transform .2s; pointer-events:none; }
-  body.land.memopen .mem { transform:none; pointer-events:auto; box-shadow:0 0 40px #000; }
 </style>
 
 <script>
@@ -628,7 +598,7 @@ function fxMk(t, init) {
 function fxSetup() {
   const t = prefs.theme; fxp = []; fxs = [];
   if (!FXT.includes(t) || prefs.fx === false || matchMedia('(prefers-reduced-motion: reduce)').matches) { fxc.style.display = 'none'; return; }
-  fxc.style.display = 'block'; const rt = document.body.classList.contains('rotated'); fxc.width = rt ? innerHeight : innerWidth; fxc.height = rt ? innerWidth : innerHeight;
+  fxc.style.display = 'block'; fxc.width = innerWidth; fxc.height = innerHeight;
   const n = t === 'christmas' ? Math.min(90, Math.round(innerWidth * innerHeight / 14000)) : t === 'eid' ? 40 : 16;
   for (let i = 0; i < n; i++) fxp.push(fxMk(t, true));
 }
@@ -674,35 +644,6 @@ function fxSetup() {
   requestAnimationFrame(fxLoop);
 })();
 addEventListener('resize', fxSetup);
-// ---- gaming mode
-const isPhone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
-function layoutMode() {
-  const portrait = innerHeight > innerWidth, rot = !!prefs.gaming && portrait && isPhone();
-  document.body.classList.toggle('rotated', rot);
-  const w = rot ? innerHeight : innerWidth, hh = rot ? innerWidth : innerHeight;
-  document.body.classList.toggle('land', w > hh && hh <= 560);
-  fxSetup();
-}
-async function gamingMode(on) {
-  prefs.gaming = on; ls.set('porch_prefs', prefs);
-  if (on) {
-    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
-    try { await screen.orientation.lock('landscape'); } catch (e) {}      // if the phone refuses, the page turns itself sideways
-  } else {
-    try { screen.orientation.unlock(); } catch (e) {}
-    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
-  }
-  setTimeout(layoutMode, 250); layoutMode();
-}
-['resize', 'fullscreenchange'].forEach(ev => addEventListener(ev, () => setTimeout(layoutMode, 120)));
-addEventListener('orientationchange', () => setTimeout(layoutMode, 300));
-function gmPrompt() {
-  if (prefs.gmAsked || prefs.gaming || !isPhone() || innerHeight <= innerWidth) return;
-  const d = h('div', 'gmprompt'); d.appendChild(h('span', '', '🎮 Tilt into gaming mode? It goes fullscreen and sideways so everything fits.'));
-  const y = h('button', 'y', 'Turn on'); y.onclick = () => { d.remove(); gamingMode(true); };
-  const n = h('button', '', 'Not now'); n.onclick = () => d.remove();
-  d.appendChild(y); d.appendChild(n); document.body.appendChild(d); prefs.gmAsked = true; ls.set('porch_prefs', prefs);
-}
 function applyPrefs() {
   document.body.dataset.font = prefs.font || 'default';
   fxSetup();
@@ -711,7 +652,7 @@ function applyPrefs() {
   if (prefs.accent) document.body.style.setProperty('--acc', prefs.accent); else document.body.style.removeProperty('--acc');
 }
 function savePrefs() { ls.set('porch_prefs', prefs); applyPrefs(); beat(); renderUser(); }
-applyPrefs(); layoutMode();
+applyPrefs();
 
 const profileCache = {};
 function avatar(name, st, pub) {
@@ -827,7 +768,6 @@ function openSettings() {
     <label style="margin-top:10px">Accent colour <input type="color" id="sacc"></label><button class="btn" id="sreset" type="button">Reset accent</button>
     <h4>Text style</h4><label>Font<select id="sfont"><option value="default">Default (Rajdhani)</option><option value="pixel">Pixel</option><option value="terminal">Retro terminal</option><option value="classic">Classic serif</option><option value="elegant">Elegant (Cinzel)</option><option value="rounded">Rounded</option><option value="hand">Handwriting</option><option value="comic">Comic</option><option value="mono">Monospace</option></select></label>
     <label class="chk"><input type="checkbox" id="sfx"> Festival effects (snow, pumpkins, stars, fireworks)</label>
-    <label class="chk"><input type="checkbox" id="sgm"> Gaming mode (fullscreen, sideways on phones)</label>
     <h4>My account</h4><p class="mut">Signed in as <b>${ME.alias}</b></p><button class="btn" id="editprofile" type="button">Edit profile picture & banner</button>
     <label>Status <select id="sst"><option value="online">Online</option><option value="idle">Idle</option><option value="dnd">Do not disturb</option><option value="invisible">Invisible</option></select></label>
     <label>About me <input id="sab" maxlength="60" placeholder="Playing Elden Ring…"></label>
@@ -854,7 +794,6 @@ function openSettings() {
   q('#ssnd').checked = prefs.sound; q('#ssnd').onchange = e => { prefs.sound = e.target.checked; savePrefs(); if (prefs.sound) ping(); };
   q('#sfont').value = prefs.font || 'default'; q('#sfont').onchange = e => { prefs.font = e.target.value; savePrefs(); };
   q('#sfx').checked = prefs.fx !== false; q('#sfx').onchange = e => { prefs.fx = e.target.checked; savePrefs(); };
-  q('#sgm').checked = !!prefs.gaming; q('#sgm').onchange = e => gamingMode(e.target.checked);
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
@@ -872,7 +811,7 @@ $('bm').onclick = () => { document.body.classList.toggle('memopen'); document.bo
 const closeDrawers = () => document.body.classList.remove('sideopen', 'memopen');
 document.addEventListener('click', e => { if (document.body.classList.contains('sideopen') && !e.target.closest('.side, .rail, #bg')) closeDrawers(); });
 $('addg').onclick = () => { $('ff').hidden = true; $('gf').hidden = !$('gf').hidden; if (!$('gf').hidden) $('gn').focus(); closeDrawers(); };
-$('addf').onclick = () => openFriends('add');
+$('addf').onclick = () => { $('gf').hidden = true; $('ff').hidden = !$('ff').hidden; if (!$('ff').hidden) $('fn').focus(); closeDrawers(); };
 
 // Keep the profile action on the stable modal root so it remains reliable
 // when the profile card is rebuilt on mobile.
@@ -881,7 +820,7 @@ $('modal').addEventListener('click', async e => {
   if (!dm || !$('modal').contains(dm) || dm.disabled) return;
   e.preventDefault();
   const pub = dm.dataset.pub, alias = dm.dataset.alias || 'Porch user';
-  dm.disabled = true; dm.textContent = 'Opening DM…';
+  dm.disabled = true; dm.textContent = 'Opening chat…';
   try {
     await openOrRequestFriend(pub, alias);
     $('modal').hidden = true;
@@ -911,14 +850,9 @@ async function showProfile(pub, alias, mine=false) {
   let dm=null;
   if (mine) { const edit=h('button','btn','Edit profile'); edit.onclick=()=>editProfile(); b.appendChild(edit); }
   else {
-    const row=h('div','pbtns');
-    dm=h('button','btn','Send message'); dm.type='button'; dm.disabled=false;
+    dm=h('button','btn','Open private chat'); dm.type='button'; dm.disabled=false;
     dm.dataset.action='open-private-chat'; dm.dataset.pub=pub; dm.dataset.alias=alias;
-    row.appendChild(dm);
-    const fc=convs['f:'+pub], isF=!!(fc&&fc.mutual);
-    const af=h('button','btn',isF?'✓ Friends':'Add friend'); af.type='button'; af.disabled=isF;
-    af.onclick=async()=>{af.disabled=true;af.textContent='Sending…';try{const r=await sendFriendRequest(pub,alias);af.textContent=r==='friends'?'✓ Friends':'Request sent ✓';}catch(err){af.disabled=false;af.textContent='Add friend';say(err.message||'Could not send the request.');}};
-    row.appendChild(af); b.appendChild(row);
+    b.appendChild(dm);
   }
   m.appendChild(b);
   loadProfile(pub).then(profile=>{
@@ -1236,12 +1170,12 @@ function joinGroup(name) {
 }
 
 async function openFriend(pub, alias, epub) {
-  if (!ME || !pub || pub === ME.pub) throw new Error('That DM is not available.');
+  if (!ME || !pub || pub === ME.pub) throw new Error('That private chat is not available.');
   const id = 'f:' + pub;
   let c = convs[id];
   if (!c) {
     const secret = await SEA.secret(epub, ME.pair);
-    if (!secret) throw new Error('Could not set up DM encryption. Please try again.');
+    if (!secret) throw new Error('Could not establish private-chat encryption. Please try again.');
     c = mkConv({ id, kind: 'f', name: alias || 'Friend', pub, secret, mutual: false, topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
   } else {
     c.name = alias || c.name || 'Friend';
@@ -1288,7 +1222,7 @@ async function fetchEpub(pub) {
   return null;
 }
 async function openOrRequestFriend(pub, hint) {
-  if (!pub || pub === ME.pub) throw new Error('You cannot message yourself.');
+  if (!pub || pub === ME.pub) throw new Error('You cannot open a private chat with yourself.');
   const id = 'f:' + pub;
   if (convs[id]) { switchTo(id); return; }                       // already there: just open it
   const epub = await fetchEpub(pub);
@@ -1322,18 +1256,16 @@ async function sendFriendRequest(pub, hint) {
   const existing = await once(user.get('porch').get('friends').get(pub));
   if (existing && existing.a) {
     const epub = await once(gun.get('~' + pub).get('epub'));
-    if (epub) await openFriend(pub, existing.a, epub);
-    return 'friends';
+    if (epub) { await openFriend(pub, existing.a, epub); switchTo('f:' + pub); }
+    return;
   }
   const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || 'Friend';
   const oldRequest = await once(gun.get('porch-v1-requests').get(pub).get(ME.pub));
-  if (oldRequest && oldRequest.ts) { outgoing[pub] = { a: alias, ts: Number(oldRequest.ts) || Date.now() }; saveOut(); say('Friend request already sent to ' + alias + '.'); return 'already'; }
+  if (oldRequest && oldRequest.ts) { say('Friend request already sent to ' + alias + '.'); return; }
   const request={a:ME.alias,ts:Date.now(),from:ME.pub,to:pub};
   await new Promise((resolve,reject)=>gun.get('porch-v1-requests').get(pub).get(ME.pub).put(request,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));
   shout(inboxTopic(pub), { from: ME.pub, a: ME.alias, ts: request.ts });
-  outgoing[pub] = { a: alias, ts: request.ts }; saveOut();
   say('Friend request sent to ' + alias + '. They need to accept it first.');
-  return 'sent';
 }
 async function befriend(pub, hint) { return sendFriendRequest(pub, hint); }
 async function acceptFriendRequest(pub, hint) {
@@ -1366,14 +1298,13 @@ async function addFriend(name) {
   const pub = await findUser(name);
   if (!pub) throw new Error('Could not find "' + name + '". Check the spelling, or try again in a moment.');
   if (pub === ME.pub) throw new Error('That is you!');
-  return await sendFriendRequest(pub, name);
+  await sendFriendRequest(pub, name);
 }
 
 // Incoming requests stay pending until the user explicitly accepts them.
 const reqs = {};
 function renderReqs() {
   const box = $('reqs'); box.innerHTML = '';
-  const nb = $('frBadge'); if (nb) { const n = Object.keys(reqs).length; nb.textContent = n || ''; nb.hidden = !n; }
   Object.keys(reqs).forEach(k => {
     const d = document.createElement('div'); d.className = 'req';
     const s = document.createElement('span'); s.textContent = reqs[k] + ' sent you a friend request'; d.appendChild(s);
@@ -1389,96 +1320,11 @@ function renderReqs() {
   });
 }
 
-// ---- Friends page (like Discord): Online / All / Pending / Add Friend
-let outgoing = {}, hubTab = 'online';
-const outStore = () => 'porch_out_' + (ME ? ME.pub : 'x');
-function loadOut() { try { outgoing = JSON.parse(localStorage.getItem(outStore())) || {}; } catch (e) { outgoing = {}; } }
-function saveOut() { try { localStorage.setItem(outStore(), JSON.stringify(outgoing)); } catch (e) {} }
-async function removeFriend(pub) {
-  try { user.get('porch').get('friends').get(pub).put(null); gun.get('~' + pub).get('porch').get('friends').get(ME.pub).put(null); } catch (e) {}
-  const c = convs['f:' + pub]; if (c) c.mutual = false;
-  delete outgoing[pub]; saveOut(); renderTabs();
-}
-function fbtn(txt, title, fn, cls) { const b = h('button', 'fbtn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; }
-function frow(pub, name, sub, st) {
-  const r = h('div', 'frow'), a = avatar(name, st || '', pub); a.style.cursor = 'pointer'; a.onclick = () => showProfile(pub, name, false);
-  const d = h('div', 'finfo'); d.appendChild(h('b', '', name)); d.appendChild(h('small', '', sub));
-  const act = h('div', 'fact'); r.appendChild(a); r.appendChild(d); r.appendChild(act); r.act = act; return r;
-}
-function drawHub(force) {
-  const m = $('modal'), box = m.querySelector('#fbody'); if (!box) return;
-  m.querySelectorAll('.ftabs button').forEach(b => b.classList.toggle('on', b.dataset.t === hubTab));
-  const pend = Object.keys(reqs).length + Object.keys(outgoing).filter(k => !(convs['f:' + k] && convs['f:' + k].mutual)).length;
-  const pb = m.querySelector('#fpc'); pb.textContent = pend || ''; pb.hidden = !pend;
-  if (hubTab === 'add') {
-    if (!force && box.dataset.t === 'add') return;
-    box.dataset.t = 'add';
-    box.innerHTML = '<h4>Add Friend</h4><p class="mut">You can add friends with their Porch username.</p><div class="addrow"><input id="fnn" maxlength="21" autocomplete="off" placeholder="Enter a username"><button id="fsend" type="button">Send Friend Request</button></div><p id="fstat" class="mut" style="margin-top:10px"></p>';
-    const inp = box.querySelector('#fnn'), st = box.querySelector('#fstat'), go = box.querySelector('#fsend');
-    const send = async () => {
-      const name = inp.value.trim(); if (!name) return;
-      go.disabled = true; go.textContent = 'Sending…'; st.style.color = '';
-      try {
-        const r = await addFriend(name);
-        st.textContent = r === 'friends' ? name + ' is already your friend.' : r === 'already' ? 'You already sent a request to ' + name + '.' : '✓ Friend request sent to ' + name + '.';
-        if (r === 'sent') inp.value = '';
-      } catch (e) { st.textContent = e.message; st.style.color = '#ff6b6b'; }
-      go.disabled = false; go.textContent = 'Send Friend Request';
-    };
-    go.onclick = send; inp.onkeydown = e => { if (e.key === 'Enter') send(); };
-    return;
-  }
-  box.dataset.t = hubTab; box.innerHTML = '';
-  const friends = Object.values(convs).filter(c => c.kind === 'f' && c.mutual && !c.dead).sort((a, b) => a.name.localeCompare(b.name));
-  if (hubTab === 'online' || hubTab === 'all') {
-    const list = hubTab === 'online' ? friends.filter(c => members[c.pub]) : friends;
-    box.appendChild(h('div', 'sec', (hubTab === 'online' ? 'Online' : 'All friends') + ' — ' + list.length));
-    if (!list.length) box.appendChild(h('p', 'mut', hubTab === 'online' ? 'None of your friends are online right now.' : 'No friends yet. Use Add Friend to send a request.'));
-    list.forEach(c => {
-      const mem = members[c.pub], r = frow(c.pub, c.name, mem ? STAT[mem.st] || 'Online' : 'Offline', mem ? mem.st : '');
-      r.act.appendChild(fbtn('💬', 'Message', () => { m.hidden = true; openOrRequestFriend(c.pub, c.name).catch(e => say(e.message)); }));
-      if (hubTab === 'all') {
-        let armed = false;
-        const rm = fbtn('✕', 'Remove friend', () => { if (!armed) { armed = true; rm.textContent = '?'; rm.title = 'Tap again to remove'; setTimeout(() => { armed = false; rm.textContent = '✕'; }, 2500); return; } removeFriend(c.pub).then(() => drawHub(true)); }, 'bad');
-        r.act.appendChild(rm);
-      }
-      box.appendChild(r);
-    });
-  } else {
-    const inc = Object.keys(reqs), out = Object.keys(outgoing).filter(k => !(convs['f:' + k] && convs['f:' + k].mutual));
-    box.appendChild(h('div', 'sec', 'Pending — ' + (inc.length + out.length)));
-    if (!inc.length && !out.length) box.appendChild(h('p', 'mut', 'No pending friend requests.'));
-    inc.forEach(k => {
-      const r = frow(k, reqs[k], 'Incoming friend request', '');
-      r.act.appendChild(fbtn('✓', 'Accept', () => acceptFriendRequest(k, reqs[k]).then(() => drawHub(true)).catch(e => say(e.message))));
-      r.act.appendChild(fbtn('✕', 'Ignore', () => { gun.get('porch-v1-requests').get(ME.pub).get(k).put(null); gun.get('porch-v1-inbox-' + ME.pub).get(k).put(null); delete reqs[k]; renderReqs(); drawHub(true); }, 'bad'));
-      box.appendChild(r);
-    });
-    out.forEach(k => {
-      const r = frow(k, outgoing[k].a || 'Friend', 'Outgoing friend request', '');
-      r.act.appendChild(fbtn('✕', 'Cancel request', () => { gun.get('porch-v1-requests').get(k).get(ME.pub).put(null); delete outgoing[k]; saveOut(); drawHub(true); }, 'bad'));
-      box.appendChild(r);
-    });
-  }
-}
-function openFriends(tab) {
-  const m = $('modal'); m.hidden = false; m.innerHTML = ''; hubTab = tab || (Object.keys(reqs).length ? 'pending' : 'online');
-  const b = h('div', 'mbox fhub');
-  b.innerHTML = '<div class="mhd">FRIENDS <button class="x" id="fhx" type="button">✕</button></div><div class="ftabs"><button type="button" data-t="online">Online</button><button type="button" data-t="all">All</button><button type="button" data-t="pending">Pending <span class="badge" id="fpc" hidden></span></button><button type="button" data-t="add" class="addb">Add Friend</button></div><div id="fbody"></div>';
-  m.appendChild(b); closeDrawers();
-  b.querySelector('#fhx').onclick = () => m.hidden = true;
-  b.querySelectorAll('.ftabs button').forEach(x => x.onclick = () => { hubTab = x.dataset.t; drawHub(true); });
-  drawHub(true);
-}
-setInterval(() => { const m = $('modal'); if (!m.hidden && m.querySelector('.fhub') && hubTab !== 'add' && ME) drawHub(true); }, 2500);
-$('friendsBtn').onclick = () => openFriends();
-$('gm').onclick = () => gamingMode(!(document.fullscreenElement || document.body.classList.contains('rotated')));
-
 // ---- UI
 function switchTo(id) {
   cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'bot' ? '🤖 Porch Bot' : (cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name);
-  $('ctopic').textContent = cur.kind === 'bot' ? 'Automated helper · commands: /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : 'Direct message · end-to-end encrypted');
+  $('ctopic').textContent = cur.kind === 'bot' ? 'Automated helper · commands: /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept'));
   $('voiceCall').hidden = !(cur.kind==='f' && cur.mutual);
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
@@ -1495,8 +1341,8 @@ function renderTabs() {
     const b = h('button', 'ch' + (c === cur ? ' on' : ''));
     b.type = 'button';
     b.dataset.conversationId = c.id;
-    b.setAttribute('aria-label', c.kind === 'bot' ? 'Open Porch Bot' : (c.kind === 'g' ? 'Open ' + c.name + ' channel' : 'Open DM with ' + c.name));
-    if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name)); }
+    b.setAttribute('aria-label', c.kind === 'bot' ? 'Open Porch Bot' : (c.kind === 'g' ? 'Open ' + c.name + ' channel' : 'Open private chat with ' + c.name));
+    if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name + (c.mutual ? '' : ' (pending)'))); }
     else if(c.kind==='bot'){b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
     else { b.appendChild(h('span', 'hash', '#')); b.appendChild(h('span', 'nm', c.name.toLowerCase())); }
     if (c.unread) b.appendChild(h('span', 'badge', c.unread));
@@ -1504,7 +1350,7 @@ function renderTabs() {
     b.onclick = () => { if (Date.now() - lastNavAt < 500) return; switchTo(c.id); };
     (c.kind === 'g' ? g : d).appendChild(b);
   });
-  if (!d.children.length) d.appendChild(h('small', '', 'No DMs yet. Open Friends to start one.'));
+  if (!d.children.length) d.appendChild(h('small', '', 'No friends yet. Tap + to add one.'));
   renderMembers(); renderUser();
 }
 ['chans', 'dms'].forEach(id => $(id).addEventListener('pointerdown', e => {
@@ -1531,7 +1377,7 @@ function draw() {
   const box = $('msgs'); box.innerHTML = '';
   const shown = cur.list.slice(-200);
   if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'bot' ? 'Porch Bot is ready. Type /help to get started.' : (cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
-    : 'This is the beginning of your direct message history with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' You are not friends yet. Tap their name and choose Add friend.'))));
+    : 'This is the start of your private chat with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' They will see your request when they next open Porch.'))));
   shown.forEach(m => {
     const mine = m.pub === ME.pub, ment = !mine && mentions(m.t);
     const r = h('div', 'msg' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (m.pending ? ' pending' : ''));
@@ -1769,7 +1615,7 @@ gun.on('auth', () => {
   const savedGroups = ls.get('porch_groups', []);
   savedGroups.filter(n => !base.some(x => x.toLowerCase() === String(n).toLowerCase())).forEach(joinGroup);
   ls.set('porch_groups', [...base, ...Object.values(convs).filter(c => c.kind === 'g' && !base.some(x => x.toLowerCase() === c.name.toLowerCase())).map(c => c.name)]);
-  ensurePorchBot(); loadOut(); setTimeout(gmPrompt, 2000);
+  ensurePorchBot();
   Object.entries(dmCacheGet()).forEach(([pub, v]) => { if (v && v.ep && !convs['f:' + pub]) openFriend(pub, v.a, v.ep).catch(() => {}); });   // private chats come back after a reload
   switchTo('g:general');
   renderTabs();
@@ -2125,3 +1971,55 @@ if(location.hash.includes('invite=')){
   const wait=setInterval(()=>{if(ME){clearInterval(wait);redeemInvite(tok);}},300);
   setTimeout(()=>clearInterval(wait),30000);
 }
+
+
+// Ask phones to use landscape. Browsers only allow orientation locking on
+// supported devices, usually after a user gesture and entering fullscreen.
+(() => {
+  const prompt = document.getElementById('porchRotatePrompt');
+  const tryBtn = document.getElementById('porchRotateTry');
+  const skipBtn = document.getElementById('porchRotateSkip');
+  const help = document.getElementById('porchRotateHelp');
+  if (!prompt || !tryBtn || !skipBtn) return;
+
+  const mobile = window.matchMedia('(max-width: 700px)');
+  let dismissed = false;
+
+  function isPortrait() {
+    return window.matchMedia('(orientation: portrait)').matches;
+  }
+  function updatePrompt() {
+    if (!mobile.matches || !isPortrait()) {
+      prompt.hidden = true;
+      return;
+    }
+    prompt.hidden = dismissed;
+  }
+  tryBtn.addEventListener('click', async () => {
+    try {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (e) {}
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('landscape');
+        prompt.hidden = true;
+        return;
+      }
+    } catch (e) {}
+    help.textContent = 'Automatic rotation is not supported by this browser. Please turn your phone sideways.';
+  });
+  skipBtn.addEventListener('click', () => {
+    dismissed = true;
+    prompt.hidden = true;
+  });
+  window.addEventListener('resize', updatePrompt);
+  window.addEventListener('orientationchange', updatePrompt);
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', updatePrompt);
+  }
+  updatePrompt();
+})();
+
+</script>
