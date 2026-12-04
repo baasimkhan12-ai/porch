@@ -1,7 +1,7 @@
 <title>Porch</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Porch client prototype. Shared relay features are best-effort; use a trusted backend for production security. -->
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Press+Start+2P&family=VT323&family=Playfair+Display:wght@500;700&family=Cinzel:wght@500;700&family=Nunito:wght@600;800&family=Caveat:wght@500;700&family=Comic+Neue:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/gun.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/sea.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -311,6 +311,73 @@
     .server-members { max-height:24dvh; }
   }
 
+
+  /* ===== text styles ===== */
+  body[data-font=pixel] { --ff:'Press Start 2P', monospace; }
+  body[data-font=terminal] { --ff:'VT323', monospace; }
+  body[data-font=classic] { --ff:'Playfair Display', Georgia, serif; }
+  body[data-font=elegant] { --ff:'Cinzel', Georgia, serif; }
+  body[data-font=rounded] { --ff:'Nunito', system-ui, sans-serif; }
+  body[data-font=hand] { --ff:'Caveat', cursive; }
+  body[data-font=comic] { --ff:'Comic Neue', 'Comic Sans MS', cursive; }
+  body[data-font=mono] { --ff:'Space Mono', ui-monospace, monospace; }
+  body[data-font]:not([data-font=default]), body[data-font]:not([data-font=default]) :is(h1,.go,.shead,.chat>header b,.sb,.mhd,.av,.mbox h4,.sec,.badge,button,input,select,textarea) { font-family:var(--ff); }
+  body[data-font=pixel] { font-size:12px; } body[data-font=pixel] .mb p { font-size:11px; line-height:1.9; } body[data-font=pixel] :is(.ch,input,.sec,.req,.note,button) { font-size:10px; } body[data-font=pixel] .chat>header b, body[data-font=pixel] .shead { font-size:12px; }
+  body[data-font=terminal] .mb p { font-size:23px; } body[data-font=terminal] { font-size:21px; }
+  body[data-font=hand] .mb p { font-size:23px; } body[data-font=hand] { font-size:21px; }
+  body[data-font=classic] .mb p, body[data-font=elegant] .mb p { font-size:17px; }
+
+  /* ===== festival themes ===== */
+  body[data-theme=christmas] { --bg0:#06130d; --bg1:#0a2217; --bg2:#0e2d1e; --bg3:#1a4a31; --ink:#fffaf3; --mut:#a9d4b5; --acc:#e63946; --acc2:#ffe08a; --line:#2e6a46; }
+  body[data-theme=halloween] { --bg0:#07040c; --bg1:#120819; --bg2:#190c24; --bg3:#2b1240; --ink:#ffeedd; --mut:#b9a0cf; --acc:#ff7a00; --acc2:#9b5cff; --line:#4a1f6b; }
+  body[data-theme=eid] { --bg0:#031318; --bg1:#062129; --bg2:#082b35; --bg3:#0f4452; --ink:#f3fff9; --mut:#8fd0c0; --acc:#f2c14e; --acc2:#3dd6b0; --line:#17606b; }
+  body[data-theme=diwali] { --bg0:#14060a; --bg1:#240a12; --bg2:#2e0e18; --bg3:#54182a; --ink:#fff3d6; --mut:#e3b48f; --acc:#ffb000; --acc2:#ff3d7f; --line:#7a2840; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  .chat { position:relative; }
+  .shead { position:relative; }
+  @keyframes twinkle { from { opacity:.45; } to { opacity:1; } }
+  @keyframes flick { 0%,92%,100% { opacity:1; } 94% { opacity:.55; } 96% { opacity:1; } 98% { opacity:.6; } }
+  /* Christmas: snow cap, string lights, candy-cane channel, snowy ground */
+  body[data-theme=christmas] .shead b::after { content:' 🎄'; }
+  body[data-theme=christmas] .shead::before { content:''; position:absolute; left:0; right:0; top:0; height:10px; pointer-events:none; background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 10px repeat-x; }
+  body[data-theme=christmas] .chat > header { position:relative; margin-bottom:8px; }
+  body[data-theme=christmas] .chat > header::after { content:''; position:absolute; left:0; right:0; bottom:-9px; height:10px; z-index:3; pointer-events:none; animation:twinkle 1.4s infinite alternate;
+    background:radial-gradient(circle at 6px 5px,#ff3b5c 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 18px 5px,#ffd166 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 30px 5px,#3ddc84 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 42px 5px,#4cc9ff 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x; }
+  body[data-theme=christmas] .ch.on { background:repeating-linear-gradient(135deg,rgba(230,57,70,.5) 0 10px,rgba(255,255,255,.14) 10px 20px); }
+  body[data-theme=christmas] #msgs { background:radial-gradient(ellipse at 50% 135%, rgba(255,255,255,.16), transparent 55%); }
+  body[data-theme=christmas] .mrow:hover, body[data-theme=christmas] .ch:hover { background:rgba(230,57,70,.22); }
+  /* Halloween: cobwebs, flicker, purple fog, pumpkin logo */
+  body[data-theme=halloween] .shead b::after { content:' 🎃'; }
+  body[data-theme=halloween] .chat > header b { animation:flick 5s infinite; text-shadow:0 0 12px var(--acc); }
+  body[data-theme=halloween] .chat::before { content:''; position:absolute; right:0; top:0; width:150px; height:150px; z-index:2; pointer-events:none; opacity:.55;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d9c8ff' stroke-width='1.2'%3E%3Cpath d='M120 0L0 0M120 0L120 120M120 0L18 96M120 0L56 112M120 0L100 58'/%3E%3Cpath d='M96 0Q98 24 120 26M72 0Q76 48 120 52M44 0Q52 74 120 84'/%3E%3C/g%3E%3C/svg%3E") no-repeat right top/contain; }
+  body[data-theme=halloween] #msgs { background:radial-gradient(ellipse at 50% 125%, rgba(155,92,255,.28), transparent 60%), radial-gradient(circle at 12% 100%, rgba(255,122,0,.14), transparent 40%); }
+  body[data-theme=halloween] .ch.on { background:linear-gradient(90deg,rgba(255,122,0,.45),transparent); }
+  body[data-theme=halloween] .msg:hover { background:rgba(255,122,0,.08); }
+  /* Eid: gold star lattice, crescent moon, lantern glow */
+  body[data-theme=eid] .shead b::after { content:' 🌙'; }
+  body[data-theme=eid] #msgs { background:linear-gradient(45deg,rgba(242,193,78,.05) 25%,transparent 25%) 0 0/44px 44px, linear-gradient(-45deg,rgba(242,193,78,.05) 25%,transparent 25%) 0 0/44px 44px, radial-gradient(ellipse at 50% -10%, rgba(61,214,176,.16), transparent 60%); }
+  body[data-theme=eid] .chat::before { content:''; position:absolute; right:60px; top:78px; width:46px; height:46px; border-radius:50%; box-shadow:inset -13px 0 0 0 #f7d774, 0 0 20px rgba(247,215,116,.45); z-index:2; pointer-events:none; opacity:.85; }
+  body[data-theme=eid] .chat > header { border-bottom:2px solid var(--acc); }
+  body[data-theme=eid] .ch.on { background:linear-gradient(90deg,rgba(242,193,78,.3),transparent); }
+  /* Diwali: marigold glow, diya light, rangoli border */
+  body[data-theme=diwali] .shead b::after { content:' 🪔'; }
+  body[data-theme=diwali] .chat > header { border-bottom:3px dotted var(--acc); }
+  body[data-theme=diwali] .chat > header b { text-shadow:0 0 14px var(--acc); }
+  body[data-theme=diwali] #msgs { background:radial-gradient(ellipse at 50% 130%, rgba(255,176,0,.3), transparent 58%), radial-gradient(circle at 90% 8%, rgba(255,61,127,.14), transparent 35%); }
+  body[data-theme=diwali] .shead { border-bottom:3px double var(--acc); }
+  body[data-theme=diwali] .ch.on { background:linear-gradient(90deg,rgba(255,176,0,.35),transparent); }
+
+  /* ===== phone: server strip like Discord (servers on the left, channels next to it) ===== */
+  @media (max-width:1000px) {
+    .rail { display:flex !important; position:fixed; left:0; top:0; bottom:0; width:64px; z-index:31; transform:translateX(-105%); pointer-events:none; transition:transform .2s; overflow-y:auto; padding-top:max(12px, env(safe-area-inset-top)); border-right:1px solid var(--line); }
+    .side { left:64px; width:min(72vw,270px); }
+    body.sideopen .rail { transform:none; pointer-events:auto; box-shadow:0 0 40px #000; }
+    .server-rail { max-height:none; overflow:visible; }
+    .ri { margin-top:0; flex:none; } #rset { margin-top:auto; }
+    .mobile-server-add { display:none !important; }
+    body.sideopen::before { content:''; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:29; }
+  }
 </style>
 
 <script>
@@ -494,7 +561,68 @@ const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) 
 const prefs = Object.assign({ theme: 'arcade', accent: '', status: 'online', about: '', sound: true, compact: false }, ls.get('porch_prefs', {}));
 const THEMES = { arcade: ['Neon Arcade', '#a259ff', '#00e5ff'], matrix: ['Matrix', '#00ff66', '#b6ff00'], cyber: ['Cyberpunk', '#fcee09', '#ff2a6d'], lava: ['Lava', '#ff4d2e', '#ffb020'], frost: ['Frost', '#4cc9ff', '#9bffea'], light: ['Daylight', '#6a3df0', '#0aa6c9'], christmas: ['Christmas 🎄', '#e53945', '#f5d76e'], eid: ['Eid 🌙', '#d5b45c', '#72e0ba'], halloween: ['Halloween 🎃', '#ff7a18', '#b5ff3b'], diwali: ['Diwali 🪔', '#ffb52e', '#ff5d3d'] };
 const STAT = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb', invisible: 'Invisible' };
+const FXT = ['christmas', 'halloween', 'eid', 'diwali'];
+const fxc = document.createElement('canvas'); fxc.id = 'fx'; document.body.appendChild(fxc);
+let fxp = [], fxs = [], fxT = 0;
+function fxMk(t, init) {
+  const W = fxc.width, H = fxc.height, p = { x: Math.random() * W, y: init ? Math.random() * H : -20, r: 1.5 + Math.random() * 3.5, v: .4 + Math.random() * 1.1, w: Math.random() * 6.28, s: .01 + Math.random() * .02 };
+  if (t === 'halloween') { p.e = ['🎃', '🎃', '👻', '🦇', '🕷️'][Math.floor(Math.random() * 5)]; p.z = 20 + Math.random() * 18; p.v *= .35; p.d = Math.random() < .5 ? -1 : 1; if (p.e === '🦇') { p.y = Math.random() * H * .5; p.v = 0; } }
+  if (t === 'eid') { p.y = Math.random() * H; p.v = 0; }
+  if (t === 'diwali') { p.e = ['🪔', '✨', '🏵️'][Math.floor(Math.random() * 3)]; p.z = 16 + Math.random() * 14; p.v = -(.25 + Math.random() * .5); p.y = init ? Math.random() * H : H + 20; }
+  return p;
+}
+function fxSetup() {
+  const t = prefs.theme; fxp = []; fxs = [];
+  if (!FXT.includes(t) || prefs.fx === false || matchMedia('(prefers-reduced-motion: reduce)').matches) { fxc.style.display = 'none'; return; }
+  fxc.style.display = 'block'; fxc.width = innerWidth; fxc.height = innerHeight;
+  const n = t === 'christmas' ? Math.min(90, Math.round(innerWidth * innerHeight / 14000)) : t === 'eid' ? 40 : 16;
+  for (let i = 0; i < n; i++) fxp.push(fxMk(t, true));
+}
+(function fxLoop() {
+  const t = prefs.theme;
+  if (fxp.length) {
+    const x = fxc.getContext('2d'), W = fxc.width, H = fxc.height; x.clearRect(0, 0, W, H); fxT++;
+    fxp.forEach((p, i) => {
+      p.w += p.s;
+      if (t === 'christmas') {                                  // snow
+        p.y += p.v; p.x += Math.sin(p.w) * .7; if (p.y > H + 10) { fxp[i] = fxMk(t, false); return; }
+        x.globalAlpha = .5 + p.r / 10; x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
+      } else if (t === 'halloween') {                           // pumpkins, ghosts, bats, spiders
+        if (p.e === '🦇') { p.x += p.d * 1.3; p.y += Math.sin(p.w * 4) * 1.2; if (p.x < -40) p.x = W + 40; if (p.x > W + 40) p.x = -40; }
+        else { p.y += p.v; p.x += Math.sin(p.w) * .5; if (p.y > H + 30) { p.y = -30; p.x = Math.random() * W; } }
+        x.globalAlpha = .75; x.font = p.z + 'px serif'; x.fillText(p.e, p.x, p.y);
+      } else if (t === 'eid') {                                 // twinkling gold stars
+        x.globalAlpha = .25 + .75 * Math.abs(Math.sin(p.w * 3)); x.fillStyle = '#f7d774';
+        const r = p.r + 1; x.beginPath();
+        for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr = k % 2 ? r * .35 : r * 1.6; x.lineTo(p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr); }
+        x.closePath(); x.fill();
+      } else if (t === 'diwali') {                              // floating diyas and sparkles
+        p.y += p.v; p.x += Math.sin(p.w) * .5; if (p.y < -30) { p.y = H + 30; p.x = Math.random() * W; }
+        x.globalAlpha = .8; x.font = p.z + 'px serif'; x.fillText(p.e, p.x, p.y);
+      }
+    });
+    if (t === 'eid') {                                          // swinging lanterns
+      for (let k = 0; k < 4; k++) {
+        const px = W * (.12 + k * .26), len = 50 + (k % 2) * 36, sw = Math.sin(fxT / 55 + k) * .14;
+        x.save(); x.translate(px, 0); x.rotate(sw); x.globalAlpha = .85; x.strokeStyle = '#f7d774'; x.lineWidth = 1.2;
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, len); x.stroke(); x.font = '34px serif'; x.fillText('🏮', -17, len + 30); x.restore();
+      }
+    }
+    if (t === 'diwali') {                                       // fireworks
+      if (fxT % 85 === 0) {
+        const cx = W * (.15 + Math.random() * .7), cy = H * (.1 + Math.random() * .45), col = ['#ffb000', '#ff3d7f', '#ffe08a', '#ff7a00'][Math.floor(Math.random() * 4)];
+        for (let k = 0; k < 36; k++) { const a = k / 36 * 6.283, sp = 1.5 + Math.random() * 2.6; fxs.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 70, c: col }); }
+      }
+      fxs = fxs.filter(q => q.l > 0);
+      fxs.forEach(q => { q.x += q.vx; q.y += q.vy; q.vy += .035; q.vx *= .99; q.l--; x.globalAlpha = Math.max(0, q.l / 70); x.fillStyle = q.c; x.beginPath(); x.arc(q.x, q.y, 2, 0, 6.283); x.fill(); });
+    }
+  }
+  requestAnimationFrame(fxLoop);
+})();
+addEventListener('resize', fxSetup);
 function applyPrefs() {
+  document.body.dataset.font = prefs.font || 'default';
+  fxSetup();
   document.body.dataset.theme = prefs.theme;
   document.body.classList.toggle('compact', prefs.compact);
   if (prefs.accent) document.body.style.setProperty('--acc', prefs.accent); else document.body.style.removeProperty('--acc');
@@ -614,6 +742,8 @@ function openSettings() {
   b.innerHTML = `<div class="mhd">SETTINGS <button class="x" id="sx">✕</button></div>
     <h4>Theme</h4><div class="themes" id="thm"></div>
     <label style="margin-top:10px">Accent colour <input type="color" id="sacc"></label><button class="btn" id="sreset" type="button">Reset accent</button>
+    <h4>Text style</h4><label>Font<select id="sfont"><option value="default">Default (Rajdhani)</option><option value="pixel">Pixel</option><option value="terminal">Retro terminal</option><option value="classic">Classic serif</option><option value="elegant">Elegant (Cinzel)</option><option value="rounded">Rounded</option><option value="hand">Handwriting</option><option value="comic">Comic</option><option value="mono">Monospace</option></select></label>
+    <label class="chk"><input type="checkbox" id="sfx"> Festival effects (snow, pumpkins, stars, fireworks)</label>
     <h4>My account</h4><p class="mut">Signed in as <b>${ME.alias}</b></p><button class="btn" id="editprofile" type="button">Edit profile picture & banner</button>
     <label>Status <select id="sst"><option value="online">Online</option><option value="idle">Idle</option><option value="dnd">Do not disturb</option><option value="invisible">Invisible</option></select></label>
     <label>About me <input id="sab" maxlength="60" placeholder="Playing Elden Ring…"></label>
@@ -638,6 +768,8 @@ function openSettings() {
   q('#sst').value = prefs.status; q('#sst').onchange = e => { prefs.status = e.target.value; savePrefs(); };
   q('#sab').value = prefs.about; q('#sab').onchange = e => { prefs.about = e.target.value.trim(); savePrefs(); };
   q('#ssnd').checked = prefs.sound; q('#ssnd').onchange = e => { prefs.sound = e.target.checked; savePrefs(); if (prefs.sound) ping(); };
+  q('#sfont').value = prefs.font || 'default'; q('#sfont').onchange = e => { prefs.font = e.target.value; savePrefs(); };
+  q('#sfx').checked = prefs.fx !== false; q('#sfx').onchange = e => { prefs.fx = e.target.checked; savePrefs(); };
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
@@ -653,6 +785,7 @@ $('rset').onclick = openSettings;
 $('bg').onclick = () => { document.body.classList.toggle('sideopen'); document.body.classList.remove('memopen'); };
 $('bm').onclick = () => { document.body.classList.toggle('memopen'); document.body.classList.remove('sideopen'); };
 const closeDrawers = () => document.body.classList.remove('sideopen', 'memopen');
+document.addEventListener('click', e => { if (document.body.classList.contains('sideopen') && !e.target.closest('.side, .rail, #bg')) closeDrawers(); });
 $('addg').onclick = () => { $('ff').hidden = true; $('gf').hidden = !$('gf').hidden; if (!$('gf').hidden) $('gn').focus(); closeDrawers(); };
 $('addf').onclick = () => { $('gf').hidden = true; $('ff').hidden = !$('ff').hidden; if (!$('ff').hidden) $('fn').focus(); closeDrawers(); };
 
@@ -1036,6 +1169,7 @@ async function openFriend(pub, alias, epub) {
   user.get('porch').get('friends').get(pub).on(d => {
     if (d && d.a) { c.mutual = true; renderTabs(); }
   });
+  dmCacheSet(pub, alias || c.name, epub);
   renderReqs(); renderTabs();
   return c;
 }
@@ -1054,25 +1188,29 @@ function putFriendRecord(node, value, label) {
   });
 }
 
+const dmStore = () => 'porch_dm_cache_' + (ME ? ME.pub : 'x');
+function dmCacheGet() { try { return JSON.parse(localStorage.getItem(dmStore())) || {}; } catch (e) { return {}; } }
+function dmCacheSet(pub, a, ep) { try { const c = dmCacheGet(); c[pub] = { a, ep }; localStorage.setItem(dmStore(), JSON.stringify(c)); } catch (e) {} }
+const onceT = (node, ms) => new Promise(res => { let d = false; const t = setTimeout(() => { if (!d) { d = true; res(null); } }, ms); node.once(v => { if (d) return; d = true; clearTimeout(t); res(v === undefined ? null : v); }); });
+async function fetchEpub(pub) {
+  const c = dmCacheGet()[pub]; if (c && c.ep) return c.ep;
+  for (let i = 0; i < 3; i++) { const e = await onceT(gun.get('~' + pub).get('epub'), 4000); if (e) return e; }
+  return null;
+}
 async function openOrRequestFriend(pub, hint) {
   if (!pub || pub === ME.pub) throw new Error('You cannot open a private chat with yourself.');
-  const [mine, theirs, epub] = await Promise.all([
-    once(user.get('porch').get('friends').get(pub)),
-    once(gun.get('~' + pub).get('porch').get('friends').get(ME.pub)),
-    once(gun.get('~' + pub).get('epub'))
-  ]);
-  if (mine && mine.a || theirs && theirs.a) {
-    if (!epub) throw new Error('Could not load their encryption key. Try again.');
-    const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || mine?.a || theirs?.a || 'Friend';
-    // Repair the local mirror when the other person has already accepted.
-    if ((!mine || !mine.a) && theirs && theirs.a) {
-      await putFriendRecord(user.get('porch').get('friends').get(pub), { a: alias, ts: Number(theirs.ts) || Date.now() }, 'Friend list');
-    }
-    await openFriend(pub, alias, epub);
-    switchTo('f:' + pub);
-    return;
-  }
-  await sendFriendRequest(pub, hint);
+  const id = 'f:' + pub;
+  if (convs[id]) { switchTo(id); return; }                       // already there: just open it
+  const epub = await fetchEpub(pub);
+  if (!epub) throw new Error('Could not reach ' + (hint || 'that user') + ' yet. Check your connection and tap again.');
+  const alias = (await onceT(gun.get('~' + pub).get('alias'), 2500)) || hint || 'Friend';
+  await openFriend(pub, alias, epub);
+  switchTo(id);                                                  // the chat opens right away
+  (async () => {                                                 // then make sure they get a friend request
+    const [mine, theirs] = await Promise.all([onceT(user.get('porch').get('friends').get(pub), 4000), onceT(gun.get('~' + pub).get('porch').get('friends').get(ME.pub), 4000)]);
+    if (mine && mine.a || theirs && theirs.a) { if (convs[id]) { convs[id].mutual = true; renderTabs(); } return; }
+    await sendFriendRequest(pub, hint);
+  })().catch(() => {});
 }
 
 async function findUser(name) {
@@ -1454,6 +1592,7 @@ gun.on('auth', () => {
   savedGroups.filter(n => !base.some(x => x.toLowerCase() === String(n).toLowerCase())).forEach(joinGroup);
   ls.set('porch_groups', [...base, ...Object.values(convs).filter(c => c.kind === 'g' && !base.some(x => x.toLowerCase() === c.name.toLowerCase())).map(c => c.name)]);
   ensurePorchBot();
+  Object.entries(dmCacheGet()).forEach(([pub, v]) => { if (v && v.ep && !convs['f:' + pub]) openFriend(pub, v.a, v.ep).catch(() => {}); });   // private chats come back after a reload
   switchTo('g:general');
   renderTabs();
   renderUser();
@@ -1511,7 +1650,7 @@ function paintServers(){
   Object.values(porchServers).forEach(s=>{
     const b=h('button','server-icon'+(activeServer===s.id?' active':''));
     if(s.icon){const im=h('img');im.src=s.icon;im.alt=s.name;b.appendChild(im);}else b.textContent=(s.name||'S').slice(0,1).toUpperCase();
-    b.title=s.name+' · '+(s.visibility==='public'?'Public':'Private')+' server'; b.onclick=()=>openServerPanel(s.id); rail.appendChild(b);
+    b.title=s.name+' · '+(s.visibility==='public'?'Public':'Private')+' server'; b.onclick=()=>{closeDrawers();openServerPanel(s.id);}; rail.appendChild(b);
   });
 }
 // Keep the signed-in user's server membership index live. Reading the whole
@@ -1799,9 +1938,9 @@ async function setChannelPinned(id,channelId,m,pinned){
 }
 async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!confirm('Delete this channel message for everyone?'))return;const body={serverId:id,channelId,cid:m.cid,deleted:true,ts:Date.now()};try{const msg={...body,pub:ME.pub,a:ME.alias,sig:await SEA.sign(body,ME.pair)};const topic='porch-v1/server/'+h53(id+':'+channelId);shout(topic,msg);shoutHistory(topic+'/m/'+m.cid,msg);await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));const key=id+':'+channelId;serverChatCache[key][m.cid]={cid:m.cid,pub:ME.pub,a:ME.alias,deleted:true,ts:body.ts};if(activeServer===id&&openServerChatId===key){const log=$('svchatlog');if(log){log.innerHTML='';Object.values(serverChatCache[key]).sort((a,b)=>a.ts-b.ts).forEach(x=>{const row=h('div','server-chat-msg');row.appendChild(h('b','',x.a));row.appendChild(h('p','deleted-note','Message deleted'));log.appendChild(row);});}}}catch(e){say('Could not delete that channel message.');}}
 
-$('serverAdd').onclick=createServerUI;
+$('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
 $('serverAddMobile').onclick=createServerUI;
-$('serverExplore').onclick=openServerHub;
+$('serverExplore').onclick=()=>{closeDrawers();openServerHub();};
 $('serverExploreMobile').onclick=openServerHub;
 if(location.hash.includes('invite=')){
   const tok=location.hash.split('invite=')[1].split('&')[0];
