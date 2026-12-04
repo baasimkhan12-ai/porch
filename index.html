@@ -947,11 +947,15 @@ voiceBtn.onclick = async () => {
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    if (f.type.startsWith('image/')) pend = { img: await shrink(f) };
-    else if (f.type.startsWith('video/')) {
+    const warnings=porchFileWarnings(f);
+    if(warnings.length && !confirm('⚠️ Porch File Safety Check\\n\\n'+warnings.join('\\n')+'\\n\\nPorch cannot scan this file for viruses. Continue anyway?'))return;
+    if (f.type.startsWith('image/')) {
+      if(f.size>8*1024*1024)throw new Error('Images must be under 8 MB.');
+      pend = { img: await shrink(f) };
+    } else if (f.type.startsWith('video/')) {
       if (f.size > 1100000) throw new Error('Videos must be under about 1 MB (a few seconds). Longer clips need a file host.');
       pend = { video: await readURL(f) };
-    } else throw new Error('Pictures and short videos only.');
+    } else throw new Error('Pictures and short videos only. Porch does not upload executable or unknown files.');
     showPrev();
   } catch (x) { say(x.message); }
 };
@@ -1334,7 +1338,11 @@ function draw() {
     if (mine && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
-    else if (m.t) b.appendChild(h('p', '', m.t));
+    else if (m.t) {
+      b.appendChild(h('p', '', m.t));
+      const linkFlags=porchLinkWarnings(m.t);
+      if(linkFlags.length)b.appendChild(h('div','vwait','⚠ Porch Safety Check: '+linkFlags.join(' ')));
+    }
     if (m.img && /^data:image\//.test(m.img)) { const i = h('img', 'pic'); i.src = m.img; i.alt = 'picture'; i.onclick = () => i.classList.toggle('big'); b.appendChild(i); }
     if (m.vm) {
       const u = cur.vdone[m.vm.split('|')[0]];
@@ -1391,6 +1399,36 @@ async function deleteChatMessage(c,m){
   }catch(e){say('Could not delete that message. Check your connection.');}
 }
 
+
+// Porch Safety Check: heuristic warnings only; it cannot scan files or certify a URL.
+const SHORT_LINK_HOSTS = ['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','buff.ly','cutt.ly','rb.gy'];
+function porchLinkWarnings(text){
+  const found=String(text||'').match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)||[], warnings=[];
+  for(const raw of found){
+    let u; try{u=new URL(raw.startsWith('www.')?'https://'+raw:raw);}catch(e){warnings.push('A link has an unusual or invalid format.');continue;}
+    const host=u.hostname.toLowerCase().replace(/\.$/,'');
+    if(u.protocol!=='https:')warnings.push('A link does not use HTTPS.');
+    if(SHORT_LINK_HOSTS.includes(host))warnings.push('A shortened link hides its final destination.');
+    if(host.includes('xn--'))warnings.push('A link uses an internationalized domain that may imitate another name.');
+    if(u.username||u.password)warnings.push('A link contains text before @ that can disguise its destination.');
+    if(/^(\d{1,3}\.){3}\d{1,3}$/.test(host))warnings.push('A link uses a raw IP address instead of a normal domain.');
+    if(host.split('.').some(x=>x.length>35)||host.includes('--'))warnings.push('A link has an unusual domain name.');
+  }
+  return [...new Set(warnings)];
+}
+function porchConfirmLinks(text){
+  const warnings=porchLinkWarnings(text);
+  if(!warnings.length)return true;
+  return confirm('⚠️ Porch Safety Check\n\nPotentially suspicious link:\n• '+warnings.join('\n• ')+'\n\nThis is only a warning, not a virus scan. Continue sending this link?');
+}
+function porchFileWarnings(file){
+  const name=String(file.name||'').toLowerCase(), warnings=[];
+  if(/\.(pdf|jpg|jpeg|png|mp4|mov)\.(exe|scr|bat|cmd|com|msi|js|vbs|ps1|apk)$/i.test(name))warnings.push('The filename has a double extension that may disguise its real file type.');
+  if(/\.(exe|scr|bat|cmd|com|msi|js|vbs|ps1|apk|jar|hta|iso)$/i.test(name))warnings.push('This file extension can run software or scripts.');
+  if(file.size>15*1024*1024)warnings.push('This file is unusually large.');
+  return warnings;
+}
+
 // Basic client-side Safe Chat filter. This is a convenience filter, not a guarantee or server-enforced moderation.
 const SAFE_CHAT_TERMS = ['fuck','shit','bitch','asshole','bastard','motherfucker','cunt','nigger','faggot'];
 function safeChatAllowed(text){
@@ -1405,6 +1443,7 @@ $('send').onsubmit = async e => {
   let t = $('txt').value.trim(); const now = Date.now();
   if ((!t && !pend) || now - last < 400 || !cur) return;
   if(t && !safeChatAllowed(t))return;
+  if(t && !porchConfirmLinks(t))return;
   last = now; $('txt').value = ''; t = slash(t);
   const c = cur;
   if(c.kind==='bot'){sendToPorchBot(c,t);return;}
@@ -1503,14 +1542,23 @@ function botSay(c,t){
 }
 function porchBotReply(text){
   const t=String(text||'').trim(), low=t.toLowerCase();
-  if(/^\/(help|commands)\b/.test(low))return 'Commands: /help, /time, /joke, /rules, /about. I can also answer simple greetings.';
+  if(/^\/(help|commands)\b/.test(low))return 'Hey! 🤖 I can help with Porch, online safety and everyday questions. Commands: /help, /time, /joke, /rules, /about. Try asking “how do I stay safe online?”, “what can you do?” or “tell me a fun fact”.';
   if(/^\/time\b/.test(low))return 'Your local time is '+new Date().toLocaleString()+'.';
-  if(/^\/joke\b/.test(low))return ['Why did the computer go to the doctor? It had a virus!','Why was the keyboard calm? It had control.','What do computers eat? Microchips!'][Math.floor(Math.random()*3)];
-  if(/^\/rules\b/.test(low))return 'Porch rules: be respectful, do not spam, do not share private information, and report problems to a trusted moderator.';
-  if(/^\/about\b/.test(low))return 'I am Porch Bot, a small built-in automated helper. I am not a live AI assistant and cannot access your private chats.';
-  if(/\b(hi|hello|hey)\b/.test(low))return 'Hey '+ME.alias+'! 👋 What can I help you with? Try /help.';
-  if(/\b(thanks|thank you)\b/.test(low))return 'You are welcome! ✨';
-  return 'I am still a simple bot, so I do not understand that yet. Try /help for my commands.';
+  if(/^\/joke\b/.test(low)||/\b(tell me|say) (a )?joke\b/.test(low))return ['Why did the computer go to the doctor? It had a virus!','Why was the keyboard calm? It had control.','What do computers eat? Microchips!'][Math.floor(Math.random()*3)];
+  if(/^\/rules\b/.test(low)||/\b(porch rules|chat rules)\b/.test(low))return 'Porch rules: be respectful, do not spam, do not share passwords or private information, and report problems to a trusted moderator.';
+  if(/^\/about\b/.test(low)||/\b(who are you|what are you)\b/.test(low))return 'I am Porch Bot 🤖, the built-in helper. I run inside Porch without a paid AI API. I can answer common questions, but I am not ChatGPT and I cannot read other people’s private chats.';
+  if(/\b(hi|hello|hey|yo|sup)\b/.test(low))return 'Hey '+ME.alias+'! 👋 Good to see you here. What are we working on today?';
+  if(/\b(thanks|thank you|thx)\b/.test(low))return 'You are welcome! ✨ Happy to help.';
+  if(/\b(how are you|how r u)\b/.test(low))return 'I am running smoothly! ⚡ How is your day going?';
+  if(/\b(your name|ur name|name)\b/.test(low))return 'I am Porch Bot! 🤖 Your friendly helper inside Porch.';
+  if(/\b(what can you do|features|help me)\b/.test(low))return 'I can explain Porch features, share online-safety tips, tell jokes, give the time and help troubleshoot common chat problems. Type /help for commands.';
+  if(/\b(password|account hacked|hacked|phishing|scam)\b/.test(low))return 'Safety tip 🔐: never share your password or login code. If a message pressures you to sign in through a link, open the official site yourself instead. Change a compromised password on the official website and tell a trusted adult.';
+  if(/\b(link|website|url)\b/.test(low))return 'Before opening a link, check the exact domain, watch for misspellings and shortened URLs, and avoid entering passwords after following a message link. Porch can flag some warning signs, but it cannot guarantee a site is safe.';
+  if(/\b(file|download|virus|malware)\b/.test(low))return 'Download safety 🛡️: only download files you expected from a source you trust. Be extra careful with files that ask you to install or run something. Porch checks a few warning signs, but it is not a real antivirus scanner.';
+  if(/\b(porch|server|friend request|message|chat)\b/.test(low))return 'For Porch help, tell me what you are trying to do and what happens when you tap it. I will try to guide you step by step. 🙂';
+  if(/\b(sad|bad day|upset|stressed)\b/.test(low))return 'Sorry your day feels rough. 💜 Want to tell me what happened? I can listen and help you think through a next step.';
+  if(/\b(fun fact|fact)\b/.test(low))return 'Fun fact 🌟: the famous 1947 computer “bug” story involved a moth found in a computer relay.';
+  return 'I am not sure I understood that yet 😅 Could you say it another way? I can help with Porch, online safety, simple questions, jokes and common chat problems. Type /help to see what I can do.';
 }
 function sendToPorchBot(c,text){
   const userMsg={cid:'you-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),t:text,ts:Date.now(),pub:ME.pub,a:ME.alias};
@@ -1741,7 +1789,9 @@ function drawServerChat(id){
     row.appendChild(h('b','',m.a||'User'));
     row.appendChild(h('time','',new Date(m.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})));
     if(m.pub===ME.pub&&!m.deleted){const del=h('button','server-delete','Delete');del.type='button';del.onclick=()=>deleteServerMessage(id,m);row.appendChild(del);}
-    row.appendChild(h('p',m.deleted?'deleted-note':'',m.deleted?'Message deleted':m.t)); box.appendChild(row);
+    row.appendChild(h('p',m.deleted?'deleted-note':'',m.deleted?'Message deleted':m.t));
+    if(!m.deleted&&m.t){const flags=porchLinkWarnings(m.t);if(flags.length)row.appendChild(h('div','vwait','⚠ Porch Safety Check: '+flags.join(' ')));}
+    box.appendChild(row);
   });
   box.scrollTop=box.scrollHeight;
 }
@@ -1766,6 +1816,7 @@ async function sendServerMessage(id){
   const input=$('svchatinput'); if(!input)return;
   const t=input.value.trim(); if(!t)return;
   if(!safeChatAllowed(t))return;
+  if(!porchConfirmLinks(t))return;
   if(t.length>1000)return say('Server messages must be 1,000 characters or less.');
   // Clear the composer immediately; membership checks and durable relay saving
   // happen asynchronously so a slow acknowledgement never freezes typing.
