@@ -1,7 +1,7 @@
 <title>Porch</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Porch client prototype. Shared relay features are best-effort; use a trusted backend for production security. -->
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Press+Start+2P&family=VT323&family=Playfair+Display:wght@500;700&family=Cinzel:wght@500;700&family=Nunito:wght@600;800&family=Caveat:wght@500;700&family=Comic+Neue:wght@400;700&family=Space+Mono:wght@400;700&family=Silkscreen:wght@400;700&family=Special+Elite&family=Lobster&family=Orbitron:wght@500;700&family=Fredoka:wght@500;700&family=Pirata+One&family=Bangers&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/gun.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1241/sea.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -27,13 +27,14 @@
   <aside class="side" id="side">
     <div class="shead"><b>PORCH</b><span class="conn" id="conn">Connecting…</span></div>
     <div class="scroll">
+      <button class="ch friendsbtn" id="friendsBtn" type="button"><span class="hash">👥</span><span class="nm">Friends</span><span class="badge" id="frBadge" hidden></span></button>
       <div class="sec">Text channels <button id="addg" title="New channel">+</button></div><div id="chans"></div>
       <div class="sec">Direct messages <button id="addf" title="Add a friend">+</button></div><div id="dms"></div>
     </div>
     <div class="user" id="userbar"></div>
   </aside>
   <section class="chat">
-    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
+    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="burger gm" id="gm" type="button" aria-label="Gaming mode" title="Gaming mode (landscape)">🎮</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
     <div id="reqs"></div>
     <form id="gf" class="addf" hidden><input id="gn" maxlength="24" autocomplete="off" placeholder="New channel name (anyone who types the same name joins)"><button>Join</button></form>
     <form id="ff" class="addf" hidden><input id="fn" maxlength="21" autocomplete="off" placeholder="Username to send a friend request"><button>Send request</button></form>
@@ -312,112 +313,169 @@
   }
 
 
-  /* Touch-screen layout: also apply on phones in landscape, where the CSS
-     viewport can be wider than the old 1000px breakpoint. */
-  @media (hover: none) and (pointer: coarse) {
-    #app {
-      height:100dvh;
-      min-height:0;
-      width:100%;
-      min-width:0;
-      overflow:hidden;
-      grid-template-columns:minmax(0,1fr);
-    }
-    .rail { display:none; }
-    .side, .mem {
-      position:fixed;
-      top:0;
-      bottom:0;
-      z-index:40;
-      width:min(82vw,320px);
-      max-width:320px;
-      min-height:0;
-      transition:transform .2s ease;
-      box-shadow:0 0 0 transparent;
-    }
-    .side {
-      left:0;
-      transform:translateX(-105%);
-      pointer-events:none;
-    }
-    .mem {
-      right:0;
-      transform:translateX(105%);
-      pointer-events:none;
-    }
-    body.sideopen .side,
-    body.memopen .mem {
-      transform:translateX(0);
-      box-shadow:0 0 36px #0009;
-      pointer-events:auto;
-    }
-    .burger {
-      display:block;
-      flex:0 0 auto;
-      min-width:40px;
-      min-height:38px;
-      touch-action:manipulation;
-    }
-    .mobile-server-add {
-      display:block;
-      flex:0 0 auto;
-      min-height:38px;
-      padding:6px 8px;
-      font-size:12px;
-      touch-action:manipulation;
-    }
-    .ctop { display:none; }
-    .chat {
-      width:100%;
-      min-width:0;
-      height:100dvh;
-      min-height:0;
-      display:flex;
-      flex-direction:column;
-    }
-    .chat > header {
-      flex:0 0 auto;
-      min-width:0;
-      gap:6px;
-      padding:7px 8px;
-      min-height:50px;
-    }
-    .chat > header b {
-      flex:1 1 auto;
-      min-width:0;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      font-size:14px;
-    }
-    #reqs, .note { flex:0 0 auto; }
-    #msgs {
-      flex:1 1 auto;
-      min-height:0;
-      min-width:0;
-      overflow-y:auto;
-      overflow-x:hidden;
-      overscroll-behavior:contain;
-    }
-    form#send {
-      flex:0 0 auto;
-      min-width:0;
-      gap:5px;
-      padding:7px;
-      padding-bottom:max(7px,env(safe-area-inset-bottom));
-    }
-    form#send input#txt {
-      flex:1 1 auto;
-      min-width:0;
-      font-size:16px;
-    }
-    form#send button { flex:0 0 auto; }
-    #chans .ch, #dms .ch {
-      min-height:42px;
-      touch-action:manipulation;
-      -webkit-tap-highlight-color:transparent;
-    }
+  /* ===== text styles ===== */
+  body[data-font=pixel] { --ff:'Press Start 2P', monospace; }
+  body[data-font=terminal] { --ff:'VT323', monospace; }
+  body[data-font=classic] { --ff:'Playfair Display', Georgia, serif; }
+  body[data-font=elegant] { --ff:'Cinzel', Georgia, serif; }
+  body[data-font=rounded] { --ff:'Nunito', system-ui, sans-serif; }
+  body[data-font=hand] { --ff:'Caveat', cursive; }
+  body[data-font=comic] { --ff:'Comic Neue', 'Comic Sans MS', cursive; }
+  body[data-font=mono] { --ff:'Space Mono', ui-monospace, monospace; }
+  body[data-font]:not([data-font=default]), body[data-font]:not([data-font=default]) :is(h1,.go,.shead,.chat>header b,.sb,.mhd,.av,.mbox h4,.sec,.badge,button,input,select,textarea) { font-family:var(--ff); }
+  body[data-font=pixel] { font-size:12px; } body[data-font=pixel] .mb p { font-size:11px; line-height:1.9; } body[data-font=pixel] :is(.ch,input,.sec,.req,.note,button) { font-size:10px; } body[data-font=pixel] .chat>header b, body[data-font=pixel] .shead { font-size:12px; }
+  body[data-font=terminal] .mb p { font-size:23px; } body[data-font=terminal] { font-size:21px; }
+  body[data-font=hand] .mb p { font-size:23px; } body[data-font=hand] { font-size:21px; }
+  body[data-font=classic] .mb p, body[data-font=elegant] .mb p { font-size:17px; }
+
+  /* ===== festival themes ===== */
+  body[data-theme=christmas] { --bg0:#06130d; --bg1:#0a2217; --bg2:#0e2d1e; --bg3:#1a4a31; --ink:#fffaf3; --mut:#a9d4b5; --acc:#e63946; --acc2:#ffe08a; --line:#2e6a46; }
+  body[data-theme=halloween] { --bg0:#07040c; --bg1:#120819; --bg2:#190c24; --bg3:#2b1240; --ink:#ffeedd; --mut:#b9a0cf; --acc:#ff7a00; --acc2:#9b5cff; --line:#4a1f6b; }
+  body[data-theme=eid] { --bg0:#031318; --bg1:#062129; --bg2:#082b35; --bg3:#0f4452; --ink:#f3fff9; --mut:#8fd0c0; --acc:#f2c14e; --acc2:#3dd6b0; --line:#17606b; }
+  body[data-theme=diwali] { --bg0:#14060a; --bg1:#240a12; --bg2:#2e0e18; --bg3:#54182a; --ink:#fff3d6; --mut:#e3b48f; --acc:#ffb000; --acc2:#ff3d7f; --line:#7a2840; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  .chat { position:relative; }
+  .shead { position:relative; }
+  @keyframes twinkle { from { opacity:.45; } to { opacity:1; } }
+  @keyframes flick { 0%,92%,100% { opacity:1; } 94% { opacity:.55; } 96% { opacity:1; } 98% { opacity:.6; } }
+  /* Christmas: snow cap, string lights, candy-cane channel, snowy ground */
+  body[data-theme=christmas] .shead b::after { content:' 🎄'; }
+  body[data-theme=christmas] .shead::before { content:''; position:absolute; left:0; right:0; top:0; height:10px; pointer-events:none; background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 10px repeat-x; }
+  body[data-theme=christmas] .chat > header { position:relative; margin-bottom:8px; }
+  body[data-theme=christmas] .chat > header::after { content:''; position:absolute; left:0; right:0; bottom:-9px; height:10px; z-index:3; pointer-events:none; animation:twinkle 1.4s infinite alternate;
+    background:radial-gradient(circle at 6px 5px,#ff3b5c 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 18px 5px,#ffd166 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 30px 5px,#3ddc84 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 42px 5px,#4cc9ff 0 3.5px,transparent 4.5px) 0 0/48px 10px repeat-x; }
+  body[data-theme=christmas] .ch.on { background:repeating-linear-gradient(135deg,rgba(230,57,70,.5) 0 10px,rgba(255,255,255,.14) 10px 20px); }
+  body[data-theme=christmas] #msgs { background:radial-gradient(ellipse at 50% 135%, rgba(255,255,255,.16), transparent 55%); }
+  body[data-theme=christmas] .mrow:hover, body[data-theme=christmas] .ch:hover { background:rgba(230,57,70,.22); }
+  /* Halloween: cobwebs, flicker, purple fog, pumpkin logo */
+  body[data-theme=halloween] .shead b::after { content:' 🎃'; }
+  body[data-theme=halloween] .chat > header b { animation:flick 5s infinite; text-shadow:0 0 12px var(--acc); }
+  body[data-theme=halloween] .chat::before { content:''; position:absolute; right:0; top:0; width:150px; height:150px; z-index:2; pointer-events:none; opacity:.55;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d9c8ff' stroke-width='1.2'%3E%3Cpath d='M120 0L0 0M120 0L120 120M120 0L18 96M120 0L56 112M120 0L100 58'/%3E%3Cpath d='M96 0Q98 24 120 26M72 0Q76 48 120 52M44 0Q52 74 120 84'/%3E%3C/g%3E%3C/svg%3E") no-repeat right top/contain; }
+  body[data-theme=halloween] #msgs { background:radial-gradient(ellipse at 50% 125%, rgba(155,92,255,.28), transparent 60%), radial-gradient(circle at 12% 100%, rgba(255,122,0,.14), transparent 40%); }
+  body[data-theme=halloween] .ch.on { background:linear-gradient(90deg,rgba(255,122,0,.45),transparent); }
+  body[data-theme=halloween] .msg:hover { background:rgba(255,122,0,.08); }
+  /* Eid: gold star lattice, crescent moon, lantern glow */
+  body[data-theme=eid] .shead b::after { content:' 🌙'; }
+  body[data-theme=eid] #msgs { background:linear-gradient(45deg,rgba(242,193,78,.05) 25%,transparent 25%) 0 0/44px 44px, linear-gradient(-45deg,rgba(242,193,78,.05) 25%,transparent 25%) 0 0/44px 44px, radial-gradient(ellipse at 50% -10%, rgba(61,214,176,.16), transparent 60%); }
+  body[data-theme=eid] .chat::before { content:''; position:absolute; right:60px; top:78px; width:46px; height:46px; border-radius:50%; box-shadow:inset -13px 0 0 0 #f7d774, 0 0 20px rgba(247,215,116,.45); z-index:2; pointer-events:none; opacity:.85; }
+  body[data-theme=eid] .chat > header { border-bottom:2px solid var(--acc); }
+  body[data-theme=eid] .ch.on { background:linear-gradient(90deg,rgba(242,193,78,.3),transparent); }
+  /* Diwali: marigold glow, diya light, rangoli border */
+  body[data-theme=diwali] .shead b::after { content:' 🪔'; }
+  body[data-theme=diwali] .chat > header { border-bottom:3px dotted var(--acc); }
+  body[data-theme=diwali] .chat > header b { text-shadow:0 0 14px var(--acc); }
+  body[data-theme=diwali] #msgs { background:radial-gradient(ellipse at 50% 130%, rgba(255,176,0,.3), transparent 58%), radial-gradient(circle at 90% 8%, rgba(255,61,127,.14), transparent 35%); }
+  body[data-theme=diwali] .shead { border-bottom:3px double var(--acc); }
+  body[data-theme=diwali] .ch.on { background:linear-gradient(90deg,rgba(255,176,0,.35),transparent); }
+
+  /* ===== phone: server strip like Discord (servers on the left, channels next to it) ===== */
+  @media (max-width:1000px) {
+    .rail { display:flex !important; position:fixed; left:0; top:0; bottom:0; width:64px; z-index:31; transform:translateX(-105%); pointer-events:none; transition:transform .2s; overflow-y:auto; padding-top:max(12px, env(safe-area-inset-top)); border-right:1px solid var(--line); }
+    .side { left:64px; width:min(72vw,270px); }
+    body.sideopen .rail { transform:none; pointer-events:auto; box-shadow:0 0 40px #000; }
+    .server-rail { max-height:none; overflow:visible; }
+    .ri { margin-top:0; flex:none; } #rset { margin-top:auto; }
+    .mobile-server-add { display:none !important; }
+    body.sideopen::before { content:''; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:29; }
   }
 
+  /* ===== friends page, gaming prompt ===== */
+  .fhub { width:min(560px,100%); }
+  .ftabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 12px; }
+  .ftabs button { background:none; border:0; border-radius:8px; padding:6px 12px; color:var(--mut); font-weight:700; }
+  .ftabs button.on { background:var(--bg3); color:var(--ink); }
+  .ftabs .addb { background:#23a55a; color:#fff; margin-left:auto; }
+  .ftabs .addb.on { background:none; color:#3ddc84; outline:1px solid #3ddc84; }
+  #fbody { max-height:55vh; overflow-y:auto; }
+  .frow { display:flex; align-items:center; gap:12px; padding:8px; border-radius:10px; border-top:1px solid var(--line); }
+  .frow:hover { background:var(--bg3); }
+  .finfo { flex:1; min-width:0; } .finfo b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .finfo small { margin:0; text-align:left; display:block; }
+  .fact { display:flex; gap:6px; }
+  .fbtn { width:38px; height:38px; border-radius:50%; border:0; background:var(--bg0); font-size:16px; }
+  .fbtn:hover { background:var(--acc); color:#000; } .fbtn.bad:hover { background:#ff3b5c; color:#fff; }
+  .addrow { display:flex; gap:8px; } .addrow input { margin:0; }
+  .addrow button { background:var(--acc); color:#000; border:0; border-radius:8px; padding:0 16px; font-weight:800; white-space:nowrap; }
+  .friendsbtn { margin-bottom:6px; font-weight:700; }
+  .pbtns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .gmprompt { position:fixed; left:10px; right:10px; bottom:max(12px, env(safe-area-inset-bottom)); z-index:60; background:var(--bg1); border:1px solid var(--acc); border-radius:12px; padding:10px 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; box-shadow:var(--glow); }
+  .gmprompt span { flex:1; min-width:160px; } .gmprompt button { border:1px solid var(--line); background:none; border-radius:8px; padding:5px 12px; }
+  .gmprompt .y { background:var(--acc); color:#000; border-color:var(--acc); font-weight:800; }
+
+  /* ===== phone, upright: make everything fit ===== */
+  @media (max-width:640px) {
+    html, body { overflow-x:hidden; }
+    body { font-size:16px; }
+    .chat > header { padding:8px 10px; gap:8px; } .chat > header b { font-size:15px; min-width:0; }
+    #msgs { padding:10px; }
+    form#send { gap:6px; padding:8px 10px; } form#send input#txt { min-width:0; }
+    #att, #voiceNote { width:38px; flex:0 0 38px; padding:0; }
+    .sb { padding:0 14px; font-size:13px; }
+    .mb p { font-size:16px; } .msg { gap:8px; padding:4px; }
+    .av { width:34px; height:34px; font-size:14px; }
+    .mbox { padding:16px; } .themes { grid-template-columns:repeat(2,1fr); }
+    .ftabs button { padding:6px 9px; font-size:15px; }
+    .msg.mine { max-width:96%; } .pic { max-width:100%; }
+  }
+  /* ===== gaming mode: sideways layout (real landscape, or the page turned on its side) ===== */
+  body.rotated { position:fixed; top:0; left:0; width:100vh; width:100dvh; height:100vw; height:100dvw; transform-origin:0 0; transform:translateX(100vw) rotate(90deg); transform:translateX(100dvw) rotate(90deg); overflow:hidden; }
+  body.rotated #app, body.rotated .chat { height:100% !important; min-height:0; }
+  body.land { font-size:15px; }
+  body.land #app { grid-template-columns:56px 210px minmax(0,1fr) !important; }
+  body.land .rail { display:flex !important; position:static !important; transform:none !important; pointer-events:auto !important; width:auto !important; padding-top:8px; box-shadow:none !important; }
+  body.land .side { position:static !important; transform:none !important; pointer-events:auto !important; width:auto !important; box-shadow:none !important; }
+  body.land #bg, body.land::before { display:none !important; }
+  body.land .shead { padding:8px 10px; font-size:14px; } body.land .scroll { padding:4px 6px; }
+  body.land .chat > header { padding:6px 12px; } body.land .chat > header b { font-size:15px; }
+  body.land #msgs { padding:8px 12px; } body.land form#send { padding:6px 10px; } body.land .mb p { font-size:16px; }
+  body.land .av { width:30px; height:30px; font-size:13px; } body.land .user { padding:6px 8px; }
+  body.land .logo { width:36px; height:36px; font-size:16px; } body.land .ri, body.land .server-icon { width:36px; height:36px; }
+  body.land .mem { position:fixed; top:0; bottom:0; right:0; width:min(60vw,260px); z-index:30; transform:translateX(105%); transition:transform .2s; pointer-events:none; }
+  body.land.memopen .mem { transform:none; pointer-events:auto; box-shadow:0 0 40px #000; }
+
+  /* ===== more text styles ===== */
+  body[data-font=silk] { --ff:'Silkscreen', monospace; } body[data-font=typewriter] { --ff:'Special Elite', 'Courier New', monospace; }
+  body[data-font=script] { --ff:'Lobster', cursive; } body[data-font=scifi] { --ff:'Orbitron', sans-serif; }
+  body[data-font=bubble] { --ff:'Fredoka', 'Nunito', sans-serif; } body[data-font=gothic] { --ff:'Pirata One', serif; } body[data-font=bangers] { --ff:'Bangers', cursive; }
+  body[data-font=silk] { font-size:14px; } body[data-font=silk] .mb p { font-size:13px; line-height:1.7; }
+  body[data-font=script] .mb p, body[data-font=gothic] .mb p, body[data-font=bangers] .mb p { font-size:21px; letter-spacing:.02em; }
+  body[data-font=scifi] .mb p { font-size:15px; }
+
+  /* ===== phone safe areas (notch, home bar) and no white strip ===== */
+  html { background:#0b0714; }
+  #app { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--bg0); }
+  body.rotated #app { padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top); }
+  .auth { padding-top:max(20px, env(safe-area-inset-top)); padding-bottom:max(20px, env(safe-area-inset-bottom)); }
+  .side, .mem { padding-top:env(safe-area-inset-top); }
+  .chat { background:var(--bg2); }
+
+  /* ===== every theme is alive: shimmering title, glowing logo, moving button ===== */
+  @keyframes shine { to { background-position:300% 0; } }
+  @keyframes logoglow { 0%,100% { filter:drop-shadow(0 0 3px var(--acc)); } 50% { filter:drop-shadow(0 0 11px var(--acc2)); } }
+  @keyframes bgshift { 0% { background-position:0% 50%; } 50% { background-position:100% 50%; } 100% { background-position:0% 50%; } }
+  @keyframes wave { 0% { background-position:0 0, 0 0; } 100% { background-position:240px 0, 0 0; } }
+  .chat > header b { background:linear-gradient(90deg,var(--ink),var(--acc2),var(--acc),var(--ink)); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; text-shadow:none; animation:shine 7s linear infinite; }
+  .logo { animation:logoglow 3s ease-in-out infinite; }
+  .sb { background-size:200% 100%; animation:bgshift 6s ease infinite; }
+  body[data-theme=halloween] .chat > header b { animation:shine 7s linear infinite, flick 5s infinite; }
+  body[data-theme=ocean] { --bg0:#031422; --bg1:#05233a; --bg2:#072e4b; --bg3:#0c4a74; --ink:#e8f8ff; --mut:#8bbfd6; --acc:#00b4d8; --acc2:#90e0ef; --line:#0f5c86; }
+  body[data-theme=sakura] { --bg0:#1a0b16; --bg1:#2a1022; --bg2:#34152b; --bg3:#5a2547; --ink:#fff0f6; --mut:#e2a8c4; --acc:#ff7eb6; --acc2:#ffd1e8; --line:#7a3560; }
+  body[data-theme=space] { --bg0:#03020a; --bg1:#0a0820; --bg2:#0e0b2c; --bg3:#1f1a5a; --ink:#ece9ff; --mut:#9a95d6; --acc:#7c5cff; --acc2:#ff6ec7; --line:#2e2a7a; }
+  body[data-theme=forest] { --bg0:#040f07; --bg1:#08190d; --bg2:#0b2314; --bg3:#164a28; --ink:#eaffee; --mut:#8fc9a0; --acc:#5ee38a; --acc2:#d4ff6a; --line:#1d6a38; }
+  body[data-theme=sunset] { --bg0:#170818; --bg1:#2a0d24; --bg2:#3a1030; --bg3:#6b1f3a; --ink:#fff1e6; --mut:#e9a98f; --acc:#ff6a3d; --acc2:#ffcb47; --line:#8a2c44; }
+  body[data-theme=candy] { --bg0:#1a0f2e; --bg1:#2a1647; --bg2:#33195a; --bg3:#5a2d9a; --ink:#fff4fb; --mut:#d3b5f0; --acc:#ff5fa2; --acc2:#5fe7ff; --line:#6d3bb8; }
+  body[data-theme=retro] { --bg0:#0d0221; --bg1:#190535; --bg2:#1f0742; --bg3:#3d0f7a; --ink:#f5e9ff; --mut:#b9a0e8; --acc:#ff2bd6; --acc2:#00f0ff; --line:#5a1fa8; }
+  body[data-theme=ocean] #msgs { background:linear-gradient(180deg,transparent 40%,rgba(0,180,216,.18)), repeating-linear-gradient(100deg,rgba(144,224,239,.05) 0 40px,transparent 40px 120px); background-size:100% 100%,240px 100%; animation:wave 9s linear infinite; }
+  body[data-theme=sakura] #msgs { background:radial-gradient(ellipse at 50% 130%, rgba(255,126,182,.25), transparent 60%); }
+  body[data-theme=space] #msgs { background:radial-gradient(circle at 80% 10%, rgba(124,92,255,.22), transparent 40%), radial-gradient(circle at 10% 90%, rgba(255,110,199,.14), transparent 40%); }
+  body[data-theme=forest] #msgs { background:radial-gradient(ellipse at 50% 130%, rgba(94,227,138,.22), transparent 60%); }
+  body[data-theme=sunset] .chat { background:linear-gradient(135deg,#3a1030,#5a1d3a,#7a2a2a,#4a1840,#3a1030); background-size:400% 400%; animation:bgshift 20s ease infinite; }
+  body[data-theme=sunset] #msgs { background:transparent; }
+  body[data-theme=candy] .chat > header { border-bottom:3px solid; border-image:linear-gradient(90deg,#ff5fa2,#5fe7ff,#ffe66d,#a78bfa,#ff5fa2) 1; }
+  body[data-theme=retro] .av { image-rendering:pixelated; } body[data-theme=retro] .chat > header, body[data-theme=retro] .shead { border-bottom:3px double var(--acc2); }
+  body[data-theme=retro]::after, body[data-theme=cyber]::after, body[data-theme=matrix]::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:6; background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px); }
+  body[data-theme=arcade] .rail { background:linear-gradient(180deg,var(--bg0),#1a0b3a,var(--bg0)); background-size:100% 300%; animation:bgshift 12s ease infinite; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
 </style>
 
 <script>
@@ -491,6 +549,7 @@ if (typeof mqtt !== 'undefined') {
         handlers.forEach((_, t) => cl.subscribe(t));
         historyHandlers.forEach((_, prefix) => cl.subscribe(prefix + '#'));
         flushMqOutbox();
+        setTimeout(() => { if (typeof onUp === 'function') onUp(); }, 900);
       });
       cl.on('close', () => { if (up) { up = false; mqUp--; } netUi(); });
       cl.on('error', () => {});
@@ -512,9 +571,9 @@ function listenHistory(prefix, fn) {
   historyHandlers.set(prefix, fn);
   mq.forEach(c => { if (c.connected) c.subscribe(prefix + '#'); });
 }
-function shout(topic, obj) {
+function shout(topic, obj, retain) {
   const j = JSON.stringify(obj);
-  mq.forEach(c => { if (c.connected) c.publish(topic, j); });
+  mq.forEach(c => { if (c.connected) c.publish(topic, j, { retain: !!retain }); });
 }
 // Every message also gets its own retained MQTT topic. New/reconnecting clients
 // receive the shared message history instead of relying only on a live publish.
@@ -539,26 +598,31 @@ $('tS').onclick = () => setMode('signup');
 $('tL').onclick = () => setMode('login');
 function fail(msg) { $('ae').textContent = msg; $('ab').disabled = false; if (authTimer) { clearTimeout(authTimer); authTimer = null; } }
 
-function login(name, pass) {
+async function login(name, pass) {
   pendingAlias = name;
-  // A lightweight challenge appears only after repeated failed logins on this browser.
-  const failed = Number(ls.get('porch_login_failures', 0)) || 0;
-  if (failed >= 3) {
-    const x = 2 + Math.floor(Math.random() * 6), y = 1 + Math.floor(Math.random() * 6);
-    const answer = window.prompt('Quick security check: what is ' + x + ' + ' + y + '?');
-    if (answer === null || answer.trim() !== String(x + y)) {
-      ls.set('porch_login_failures', failed + 1);
-      return fail('CAPTCHA not completed. Please try again.');
-    }
-  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // Many failed tries in a row slow the next one down a little (no pop-up quiz: phones and sandboxes block those).
+  let failed = Number(ls.get('porch_login_failures', 0)) || 0;
+  if (Date.now() - (Number(ls.get('porch_login_failures_at', 0)) || 0) > 600000) failed = 0;
+  if (failed >= 4) { $('ae').textContent = 'Too many tries. Please wait a moment…'; await wait(Math.min(8000, (failed - 3) * 2000)); }
   if (authTimer) clearTimeout(authTimer);
-  authTimer = setTimeout(() => fail('Login timed out. Check your connection and try again.'), 20000);
-  user.auth(name, pass, ack => {
-    if (ack && ack.err) {
-      ls.set('porch_login_failures', failed + 1);
-      fail(mode === 'login' ? 'Wrong username or password.' : ack.err);
-    }
-  });
+  authTimer = setTimeout(() => fail('Login timed out. Check your connection and try again.'), 45000);
+  // The account is fetched from the network, so give it a moment to connect first.
+  $('ae').textContent = 'Connecting…';
+  for (let i = 0; i < 12 && typeof net !== 'undefined' && net === 0; i++) await wait(500);
+  let tries = 0, done = false;
+  const attempt = () => {
+    tries++;
+    user.auth(name, pass, ack => {
+      if (done) return;
+      if (ack && ack.err) {
+        if (tries < 4) { $('ae').textContent = 'Looking for your account… (try ' + (tries + 1) + ' of 4)'; setTimeout(attempt, 2500); return; }
+        done = true; ls.set('porch_login_failures', failed + 1); ls.set('porch_login_failures_at', Date.now());
+        fail(mode === 'login' ? 'Could not log in. Check your username and password, and that you are online, then try again.' : ack.err);
+      } else { done = true; $('ae').textContent = ''; }
+    });
+  };
+  attempt();
 }
 $('af').onsubmit = e => {
   e.preventDefault();
@@ -599,17 +663,162 @@ if (saved && saved.pair && saved.alias) {                 // came back: log in a
 // ---- look & settings
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const prefs = Object.assign({ theme: 'arcade', accent: '', status: 'online', about: '', sound: true, compact: false }, ls.get('porch_prefs', {}));
-const THEMES = { arcade: ['Neon Arcade', '#a259ff', '#00e5ff'], matrix: ['Matrix', '#00ff66', '#b6ff00'], cyber: ['Cyberpunk', '#fcee09', '#ff2a6d'], lava: ['Lava', '#ff4d2e', '#ffb020'], frost: ['Frost', '#4cc9ff', '#9bffea'], light: ['Daylight', '#6a3df0', '#0aa6c9'], christmas: ['Christmas 🎄', '#e53945', '#f5d76e'], eid: ['Eid 🌙', '#d5b45c', '#72e0ba'], halloween: ['Halloween 🎃', '#ff7a18', '#b5ff3b'], diwali: ['Diwali 🪔', '#ffb52e', '#ff5d3d'] };
+const THEMES = { arcade: ['Neon Arcade', '#a259ff', '#00e5ff'], matrix: ['Matrix', '#00ff66', '#b6ff00'], cyber: ['Cyberpunk', '#fcee09', '#ff2a6d'], lava: ['Lava', '#ff4d2e', '#ffb020'], frost: ['Frost', '#4cc9ff', '#9bffea'], light: ['Daylight', '#6a3df0', '#0aa6c9'], retro: ['Retro Pixel 👾', '#ff2bd6', '#00f0ff'], space: ['Space 🚀', '#7c5cff', '#ff6ec7'], ocean: ['Ocean 🌊', '#00b4d8', '#90e0ef'], forest: ['Forest 🌲', '#5ee38a', '#d4ff6a'], sakura: ['Sakura 🌸', '#ff7eb6', '#ffd1e8'], sunset: ['Sunset 🌅', '#ff6a3d', '#ffcb47'], candy: ['Candy 🍭', '#ff5fa2', '#5fe7ff'], christmas: ['Christmas 🎄', '#e63946', '#ffe08a'], halloween: ['Halloween 🎃', '#ff7a00', '#9b5cff'], eid: ['Eid 🌙', '#f2c14e', '#3dd6b0'], diwali: ['Diwali 🪔', '#ffb000', '#ff3d7f'] };
 const STAT = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb', invisible: 'Invisible' };
+const FXMODE = { arcade: 'grid', matrix: 'code', cyber: 'neon', lava: 'embers', frost: 'ice', light: 'bokeh', christmas: 'snow', halloween: 'spooky', eid: 'eid', diwali: 'diwali', ocean: 'bubbles', sakura: 'petals', space: 'space', forest: 'fireflies', sunset: 'orbs', candy: 'confetti', retro: 'retro' };
+const fxc = document.createElement('canvas'); fxc.id = 'fx'; document.body.appendChild(fxc);
+let fxp = [], fxs = [], fxT = 0, fxCol = { a: '#a259ff', b: '#00e5ff' };
+const FXR = Math.random, FXTAU = Math.PI * 2;
+function fxMk(m, init) {
+  const W = fxc.width, H = fxc.height, p = { x: FXR() * W, y: init ? FXR() * H : -20, r: 1.5 + FXR() * 3.5, v: .4 + FXR() * 1.1, w: FXR() * 6.28, s: .01 + FXR() * .02, k: FXR() };
+  if (m === 'spooky') { p.e = ['🎃', '🎃', '👻', '🦇', '🕷️'][Math.floor(FXR() * 5)]; p.z = 20 + FXR() * 18; p.v *= .35; p.d = FXR() < .5 ? -1 : 1; if (p.e === '🦇') { p.y = FXR() * H * .5; p.v = 0; } }
+  else if (m === 'eid') { p.y = FXR() * H; p.v = 0; }
+  else if (m === 'diwali') { p.e = ['🪔', '✨', '🏵️'][Math.floor(FXR() * 3)]; p.z = 16 + FXR() * 14; p.v = -(.25 + FXR() * .5); p.y = init ? FXR() * H : H + 20; }
+  else if (m === 'embers' || m === 'bubbles' || m === 'fireflies' && false) { p.y = init ? FXR() * H : H + 20; p.v = -(.4 + FXR() * 1.1); if (m === 'bubbles') p.r = 3 + FXR() * 14; }
+  else if (m === 'fireflies') { p.y = FXR() * H; p.v = 0; p.r = 2 + FXR() * 3; }
+  else if (m === 'bokeh' || m === 'orbs') { p.r = 40 + FXR() * 90; p.v = .1 + FXR() * .25; p.y = FXR() * H; p.c = FXR() < .5 ? 0 : 1; }
+  else if (m === 'space') { p.y = FXR() * H; p.v = 0; p.r = .6 + FXR() * 1.8; }
+  else if (m === 'confetti') { p.r = 4 + FXR() * 5; p.v = .8 + FXR() * 1.4; p.c = ['#ff5fa2', '#5fe7ff', '#ffe66d', '#a78bfa', '#7dffb2'][Math.floor(FXR() * 5)]; }
+  else if (m === 'petals') { p.r = 4 + FXR() * 4; p.v = .5 + FXR() * .9; }
+  else if (m === 'neon') { p.v = 4 + FXR() * 5; p.l = 18 + FXR() * 40; p.c = FXR() < .5 ? 0 : 1; }
+  else if (m === 'retro') { p.y = FXR() * H * .6; p.v = 0; p.r = FXR() < .6 ? 2 : 4; }
+  else if (m === 'ice') { p.r = 1.2 + FXR() * 2.6; p.v = .25 + FXR() * .6; p.sp = FXR() < .25; }
+  else if (m === 'code') { p.v = 2 + FXR() * 4; p.l = 8 + Math.floor(FXR() * 14); p.y = init ? FXR() * H : -FXR() * H * .5; }
+  return p;
+}
+function fxSetup() {
+  const m = FXMODE[prefs.theme]; fxp = []; fxs = [];
+  const st = getComputedStyle(document.body); fxCol = { a: st.getPropertyValue('--acc').trim() || '#a259ff', b: st.getPropertyValue('--acc2').trim() || '#00e5ff' };
+  if (!m || prefs.fx === false || matchMedia('(prefers-reduced-motion: reduce)').matches) { fxc.style.display = 'none'; return; }
+  fxc.style.display = 'block'; const rt = document.body.classList.contains('rotated'); fxc.width = rt ? innerHeight : innerWidth; fxc.height = rt ? innerWidth : innerHeight;
+  const W = fxc.width, H = fxc.height, area = Math.max(1, Math.round(W * H / 15000));
+  const n = m === 'snow' ? Math.min(90, area) : m === 'code' ? Math.min(70, Math.round(W / 18)) : m === 'bokeh' || m === 'orbs' ? 7 : m === 'spooky' || m === 'diwali' ? 16 : m === 'grid' ? 22 : Math.min(60, Math.max(24, area));
+  for (let i = 0; i < n; i++) { const p = fxMk(m, true); if (m === 'code') { p.x = i * (W / n); } fxp.push(p); }
+}
+(function fxLoop() {
+  const m = FXMODE[prefs.theme];
+  if (fxp.length) {
+    const x = fxc.getContext('2d'), W = fxc.width, H = fxc.height; x.clearRect(0, 0, W, H); fxT++;
+    const A = fxCol.a, B = fxCol.b;
+    if (m === 'grid' || m === 'retro') {                          // moving neon floor
+      const hz = H * .66; x.globalAlpha = .28; x.strokeStyle = B; x.lineWidth = 1; x.beginPath();
+      for (let k = -12; k <= 12; k++) { x.moveTo(W / 2 + k * 14, hz); x.lineTo(W / 2 + k * (W / 9), H); }
+      const off = (fxT * .6) % 40;
+      for (let k = 0; k < 9; k++) { const t = (k * 40 + off) / 360, y = hz + (H - hz) * t * t * 1.4 + 1; if (y < H) { x.moveTo(0, y); x.lineTo(W, y); } }
+      x.stroke();
+    }
+    fxp.forEach((p, i) => {
+      p.w += p.s;
+      switch (m) {
+        case 'snow': p.y += p.v; p.x += Math.sin(p.w) * .7; if (p.y > H + 10) { fxp[i] = fxMk(m, false); return; } x.globalAlpha = .5 + p.r / 10; x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, FXTAU); x.fill(); break;
+        case 'spooky':
+          if (p.e === '🦇') { p.x += p.d * 1.3; p.y += Math.sin(p.w * 4) * 1.2; if (p.x < -40) p.x = W + 40; if (p.x > W + 40) p.x = -40; }
+          else { p.y += p.v; p.x += Math.sin(p.w) * .5; if (p.y > H + 30) { p.y = -30; p.x = FXR() * W; } }
+          x.globalAlpha = .75; x.font = p.z + 'px serif'; x.fillText(p.e, p.x, p.y); break;
+        case 'eid': { x.globalAlpha = .25 + .75 * Math.abs(Math.sin(p.w * 3)); x.fillStyle = '#f7d774'; const r = p.r + 1; x.beginPath(); for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr = k % 2 ? r * .35 : r * 1.6; x.lineTo(p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr); } x.closePath(); x.fill(); break; }
+        case 'diwali': p.y += p.v; p.x += Math.sin(p.w) * .5; if (p.y < -30) { p.y = H + 30; p.x = FXR() * W; } x.globalAlpha = .8; x.font = p.z + 'px serif'; x.fillText(p.e, p.x, p.y); break;
+        case 'embers': p.y += p.v; p.x += Math.sin(p.w) * .8; if (p.y < -10) { fxp[i] = fxMk(m, false); return; } x.globalAlpha = Math.max(0, Math.min(.9, p.y / H + .1)); x.fillStyle = p.k < .5 ? A : B; x.beginPath(); x.arc(p.x, p.y, p.r * (.4 + p.y / H * .6), 0, FXTAU); x.fill(); break;
+        case 'bubbles': p.y += p.v * .6; p.x += Math.sin(p.w * 2) * .6; if (p.y < -30) { fxp[i] = fxMk(m, false); return; } x.globalAlpha = .4; x.strokeStyle = B; x.lineWidth = 1.2; x.beginPath(); x.arc(p.x, p.y, p.r, 0, FXTAU); x.stroke(); x.globalAlpha = .15; x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x - p.r * .3, p.y - p.r * .3, p.r * .25, 0, FXTAU); x.fill(); break;
+        case 'fireflies': p.x += Math.sin(p.w * 1.3) * .5; p.y += Math.cos(p.w) * .4; { const a = .25 + .75 * Math.abs(Math.sin(p.w * 2)), g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5); g.addColorStop(0, 'rgba(212,255,106,' + a + ')'); g.addColorStop(1, 'rgba(212,255,106,0)'); x.globalAlpha = 1; x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 5, 0, FXTAU); x.fill(); } break;
+        case 'bokeh': case 'orbs': p.x += Math.sin(p.w) * .35; p.y -= p.v; if (p.y < -p.r) p.y = H + p.r; { const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); const c = p.c ? B : A; g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = m === 'orbs' ? .22 : .13; x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r, 0, FXTAU); x.fill(); } break;
+        case 'space': p.x -= .05 + p.r * .06; if (p.x < 0) p.x = W; x.globalAlpha = .35 + .65 * Math.abs(Math.sin(p.w * 3)); x.fillStyle = '#fff'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, FXTAU); x.fill(); break;
+        case 'confetti': p.y += p.v; p.x += Math.sin(p.w) * .9; if (p.y > H + 10) { fxp[i] = fxMk(m, false); return; } x.save(); x.translate(p.x, p.y); x.rotate(p.w * 3); x.globalAlpha = .75; x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); break;
+        case 'petals': p.y += p.v; p.x += Math.sin(p.w) * 1.1 + .3; if (p.y > H + 10 || p.x > W + 10) { fxp[i] = fxMk(m, false); return; } x.save(); x.translate(p.x, p.y); x.rotate(p.w * 2); x.globalAlpha = .7; x.fillStyle = p.k < .5 ? '#ff9ccb' : '#ffd1e8'; x.beginPath(); x.ellipse(0, 0, p.r * 1.6, p.r, 0, 0, FXTAU); x.fill(); x.restore(); break;
+        case 'neon': p.y += p.v; p.x -= p.v * .35; if (p.y > H + 60 || p.x < -60) { p.y = -60; p.x = FXR() * (W + 120); } x.globalAlpha = .45; x.strokeStyle = p.c ? B : A; x.lineWidth = 1.5; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + p.l * .35, p.y - p.l); x.stroke(); break;
+        case 'retro': x.globalAlpha = .3 + .7 * Math.abs(Math.sin(p.w * 3)); x.fillStyle = p.k < .5 ? A : B; x.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.r, p.r); break;
+        case 'ice': p.y += p.v; p.x += Math.sin(p.w) * .4; if (p.y > H + 10) { fxp[i] = fxMk(m, false); return; } x.globalAlpha = p.sp ? .3 + .7 * Math.abs(Math.sin(p.w * 4)) : .55; x.fillStyle = p.sp ? B : '#e8f8ff'; x.beginPath(); if (p.sp) { for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr = k % 2 ? p.r * .4 : p.r * 2.4; x.lineTo(p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr); } x.closePath(); } else x.arc(p.x, p.y, p.r, 0, FXTAU); x.fill(); break;
+        case 'code': { p.y += p.v; if (p.y - p.l * 16 > H) { p.y = -FXR() * 200; p.v = 2 + FXR() * 4; } x.font = '15px monospace'; const ch = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽ0123456789ﾊﾋﾌﾍﾎ'; for (let k = 0; k < p.l; k++) { x.globalAlpha = k === 0 ? .9 : Math.max(0, .5 - k * .04); x.fillStyle = k === 0 ? '#eaffea' : A; x.fillText(ch[(Math.floor(fxT / 6) + k * 3 + i) % ch.length], p.x, p.y - k * 16); } break; }
+      }
+    });
+    if (m === 'eid') {                                           // swinging lanterns
+      for (let k = 0; k < 4; k++) {
+        const px = W * (.12 + k * .26), len = 50 + (k % 2) * 36, sw = Math.sin(fxT / 55 + k) * .14;
+        x.save(); x.translate(px, 0); x.rotate(sw); x.globalAlpha = .85; x.strokeStyle = '#f7d774'; x.lineWidth = 1.2;
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, len); x.stroke(); x.font = '34px serif'; x.fillText('🏮', -17, len + 30); x.restore();
+      }
+    }
+    if (m === 'diwali') {                                        // fireworks
+      if (fxT % 85 === 0) { const cx = W * (.15 + FXR() * .7), cy = H * (.1 + FXR() * .45), col = ['#ffb000', '#ff3d7f', '#ffe08a', '#ff7a00'][Math.floor(FXR() * 4)]; for (let k = 0; k < 36; k++) { const a = k / 36 * FXTAU, sp = 1.5 + FXR() * 2.6; fxs.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 70, c: col }); } }
+      fxs = fxs.filter(q => q.l > 0);
+      fxs.forEach(q => { q.x += q.vx; q.y += q.vy; q.vy += .035; q.vx *= .99; q.l--; x.globalAlpha = Math.max(0, q.l / 70); x.fillStyle = q.c; x.beginPath(); x.arc(q.x, q.y, 2, 0, FXTAU); x.fill(); });
+    }
+    if (m === 'space' && fxT % 220 === 0) fxs.push({ x: FXR() * W, y: FXR() * H * .4, vx: -7, vy: 3.5, l: 28, c: '#fff' });
+    if (m === 'space') { fxs = fxs.filter(q => q.l > 0); fxs.forEach(q => { q.x += q.vx; q.y += q.vy; q.l--; x.globalAlpha = q.l / 28; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x - q.vx * 6, q.y - q.vy * 6); x.stroke(); }); }
+    if (m === 'neon' && fxT % 140 < 5) { x.globalAlpha = .07; x.fillStyle = B; x.fillRect(0, FXR() * H, W, 8 + FXR() * 24); }
+  }
+  requestAnimationFrame(fxLoop);
+})();
+addEventListener('resize', fxSetup);
+// ---- gaming mode
+const isPhone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
+function layoutMode() {
+  const portrait = innerHeight > innerWidth, rot = !!prefs.gaming && portrait && isPhone();
+  document.body.classList.toggle('rotated', rot);
+  const w = rot ? innerHeight : innerWidth, hh = rot ? innerWidth : innerHeight;
+  document.body.classList.toggle('land', w > hh && hh <= 560);
+  fxSetup();
+}
+async function gamingMode(on) {
+  prefs.gaming = on; ls.set('porch_prefs', prefs);
+  if (on) {
+    try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+    try { await screen.orientation.lock('landscape'); } catch (e) {}      // if the phone refuses, the page turns itself sideways
+  } else {
+    try { screen.orientation.unlock(); } catch (e) {}
+    try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+  }
+  setTimeout(layoutMode, 250); layoutMode();
+}
+['resize', 'fullscreenchange'].forEach(ev => addEventListener(ev, () => setTimeout(layoutMode, 120)));
+addEventListener('orientationchange', () => setTimeout(layoutMode, 300));
+function gmPrompt() {
+  if (prefs.gmAsked || prefs.gaming || !isPhone() || innerHeight <= innerWidth) return;
+  const d = h('div', 'gmprompt'); d.appendChild(h('span', '', '🎮 Tilt into gaming mode? It goes fullscreen and sideways so everything fits.'));
+  const y = h('button', 'y', 'Turn on'); y.onclick = () => { d.remove(); gamingMode(true); };
+  const n = h('button', '', 'Not now'); n.onclick = () => d.remove();
+  d.appendChild(y); d.appendChild(n); document.body.appendChild(d); prefs.gmAsked = true; ls.set('porch_prefs', prefs);
+}
 function applyPrefs() {
+  document.body.dataset.font = prefs.font || 'default';
+  fxSetup();
   document.body.dataset.theme = prefs.theme;
   document.body.classList.toggle('compact', prefs.compact);
   if (prefs.accent) document.body.style.setProperty('--acc', prefs.accent); else document.body.style.removeProperty('--acc');
+  document.documentElement.style.background = getComputedStyle(document.body).backgroundColor;
+  fxSetup();
 }
 function savePrefs() { ls.set('porch_prefs', prefs); applyPrefs(); beat(); renderUser(); }
-applyPrefs();
+applyPrefs(); layoutMode();
 
 const profileCache = {};
+// ---- profile pictures and banners travel as signed retained messages, so friends see them straight away
+const PROFT = pub => 'porch-v1/prof3/' + h53(pub), profParts = {}, profWatch = new Set();
+let profTimer, lastProfPub = 0;
+async function publishMyProfile(profile) {
+  if (!ME || !profile || typeof profile !== 'object') return;
+  lastProfPub = Date.now();
+  const parts = { m: { about: profile.about || '' }, p: { pic: profile.pic || '' }, b: { banner: profile.banner || '' } };
+  for (const k of Object.keys(parts)) {
+    try { const sig = await SEA.sign(Object.assign({ ts: Date.now() }, parts[k]), ME.pair); shout(PROFT(ME.pub) + '/' + k, { sig }, true); } catch (e) {}
+  }
+}
+function watchProfileMqtt(pub) {
+  if (!pub || profWatch.has(pub)) return; profWatch.add(pub);
+  ['m', 'p', 'b'].forEach(k => listen(PROFT(pub) + '/' + k, async d => {
+    try {
+      const v = d && d.sig && await SEA.verify(d.sig, pub);
+      if (!v || typeof v !== 'object') return;
+      const ts = profParts[pub] || (profParts[pub] = {});
+      if (ts[k] && ts[k] >= v.ts) return; ts[k] = v.ts;
+      const prof = Object.assign({}, typeof profileCache[pub] === 'object' ? profileCache[pub] : {});
+      if (k === 'm') prof.about = v.about || ''; if (k === 'p') prof.pic = v.pic || ''; if (k === 'b') prof.banner = v.banner || '';
+      profileCache[pub] = prof;
+      clearTimeout(profTimer); profTimer = setTimeout(() => { if (ME) { renderTabs(); renderUser(); if (cur) draw(); } }, 250);
+    } catch (e) {}
+  }));
+}
+function onUp() { if (ME && profileCache[ME.pub] && typeof profileCache[ME.pub] === 'object' && Date.now() - lastProfPub > 20000) publishMyProfile(profileCache[ME.pub]); }
+
 function avatar(name, st, pub) {
   const w = h('div', 'dotw'), a = h('div', 'av', (name || '?').charAt(0).toUpperCase());
   const prof = pub && profileCache[pub];
@@ -626,6 +835,7 @@ function avatar(name, st, pub) {
   // Subscribe to the public profile so updates from other users reach this device.
   if (pub && pub !== (ME && ME.pub) && !profileCache['watching:' + pub]) {
     porchTrackSoul('~' + pub);
+    watchProfileMqtt(pub);
     profileCache['watching:' + pub] = true;
     gun.get('~' + pub).get('porch').get('profile').on(d => {
       if (!d || typeof d !== 'object') return;
@@ -721,6 +931,9 @@ function openSettings() {
   b.innerHTML = `<div class="mhd">SETTINGS <button class="x" id="sx">✕</button></div>
     <h4>Theme</h4><div class="themes" id="thm"></div>
     <label style="margin-top:10px">Accent colour <input type="color" id="sacc"></label><button class="btn" id="sreset" type="button">Reset accent</button>
+    <h4>Text style</h4><label>Font<select id="sfont"><option value="default">Default (Rajdhani)</option><option value="pixel">Pixel</option><option value="terminal">Retro terminal</option><option value="classic">Classic serif</option><option value="elegant">Elegant (Cinzel)</option><option value="rounded">Rounded</option><option value="hand">Handwriting</option><option value="comic">Comic</option><option value="mono">Monospace</option><option value="silk">Pixel 2 (Silkscreen)</option><option value="typewriter">Typewriter</option><option value="script">Script (Lobster)</option><option value="scifi">Sci-fi</option><option value="bubble">Bubble</option><option value="gothic">Gothic</option><option value="bangers">Comic book</option></select></label>
+    <label class="chk"><input type="checkbox" id="sfx"> Animated theme effects (snow, stars, code rain, fireflies…)</label>
+    <label class="chk"><input type="checkbox" id="sgm"> Gaming mode (fullscreen, sideways on phones)</label>
     <h4>My account</h4><p class="mut">Signed in as <b>${ME.alias}</b></p><button class="btn" id="editprofile" type="button">Edit profile picture & banner</button>
     <label>Status <select id="sst"><option value="online">Online</option><option value="idle">Idle</option><option value="dnd">Do not disturb</option><option value="invisible">Invisible</option></select></label>
     <label>About me <input id="sab" maxlength="60" placeholder="Playing Elden Ring…"></label>
@@ -745,6 +958,9 @@ function openSettings() {
   q('#sst').value = prefs.status; q('#sst').onchange = e => { prefs.status = e.target.value; savePrefs(); };
   q('#sab').value = prefs.about; q('#sab').onchange = e => { prefs.about = e.target.value.trim(); savePrefs(); };
   q('#ssnd').checked = prefs.sound; q('#ssnd').onchange = e => { prefs.sound = e.target.checked; savePrefs(); if (prefs.sound) ping(); };
+  q('#sfont').value = prefs.font || 'default'; q('#sfont').onchange = e => { prefs.font = e.target.value; savePrefs(); };
+  q('#sfx').checked = prefs.fx !== false; q('#sfx').onchange = e => { prefs.fx = e.target.checked; savePrefs(); };
+  q('#sgm').checked = !!prefs.gaming; q('#sgm').onchange = e => gamingMode(e.target.checked);
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
@@ -760,8 +976,9 @@ $('rset').onclick = openSettings;
 $('bg').onclick = () => { document.body.classList.toggle('sideopen'); document.body.classList.remove('memopen'); };
 $('bm').onclick = () => { document.body.classList.toggle('memopen'); document.body.classList.remove('sideopen'); };
 const closeDrawers = () => document.body.classList.remove('sideopen', 'memopen');
+document.addEventListener('click', e => { if (document.body.classList.contains('sideopen') && !e.target.closest('.side, .rail, #bg')) closeDrawers(); });
 $('addg').onclick = () => { $('ff').hidden = true; $('gf').hidden = !$('gf').hidden; if (!$('gf').hidden) $('gn').focus(); closeDrawers(); };
-$('addf').onclick = () => { $('gf').hidden = true; $('ff').hidden = !$('ff').hidden; if (!$('ff').hidden) $('fn').focus(); closeDrawers(); };
+$('addf').onclick = () => openFriends('add');
 
 // Keep the profile action on the stable modal root so it remains reliable
 // when the profile card is rebuilt on mobile.
@@ -770,7 +987,7 @@ $('modal').addEventListener('click', async e => {
   if (!dm || !$('modal').contains(dm) || dm.disabled) return;
   e.preventDefault();
   const pub = dm.dataset.pub, alias = dm.dataset.alias || 'Porch user';
-  dm.disabled = true; dm.textContent = 'Opening chat…';
+  dm.disabled = true; dm.textContent = 'Opening DM…';
   try {
     await openOrRequestFriend(pub, alias);
     $('modal').hidden = true;
@@ -800,9 +1017,14 @@ async function showProfile(pub, alias, mine=false) {
   let dm=null;
   if (mine) { const edit=h('button','btn','Edit profile'); edit.onclick=()=>editProfile(); b.appendChild(edit); }
   else {
-    dm=h('button','btn','Open private chat'); dm.type='button'; dm.disabled=false;
+    const row=h('div','pbtns');
+    dm=h('button','btn','Send message'); dm.type='button'; dm.disabled=false;
     dm.dataset.action='open-private-chat'; dm.dataset.pub=pub; dm.dataset.alias=alias;
-    b.appendChild(dm);
+    row.appendChild(dm);
+    const fc=convs['f:'+pub], isF=!!(fc&&fc.mutual);
+    const af=h('button','btn',isF?'✓ Friends':'Add friend'); af.type='button'; af.disabled=isF;
+    af.onclick=async()=>{af.disabled=true;af.textContent='Sending…';try{const r=await sendFriendRequest(pub,alias);af.textContent=r==='friends'?'✓ Friends':'Request sent ✓';}catch(err){af.disabled=false;af.textContent='Add friend';say(err.message||'Could not send the request.');}};
+    row.appendChild(af); b.appendChild(row);
   }
   m.appendChild(b);
   loadProfile(pub).then(profile=>{
@@ -819,10 +1041,10 @@ function editProfile() {
     <div class="upload-grid">
       <section class="upload-card"><strong>Profile picture</strong><div class="upload-preview" id="pprev">Choose a picture</div>
         <div class="upload-actions"><input id="ppic" type="file" accept="image/*"><button type="button" id="pclear">Remove</button></div>
-        <div class="upload-meta" id="pmeta">PNG, JPG, WEBP or GIF · up to 2 MB</div></section>
+        <div class="upload-meta" id="pmeta">PNG, JPG, WEBP or GIF · up to 10 MB (GIF: 300 KB)</div></section>
       <section class="upload-card"><strong>Profile banner</strong><div class="upload-preview" id="bprev">Choose a banner</div>
         <div class="upload-actions"><input id="pbanner" type="file" accept="image/*"><button type="button" id="bclear">Remove</button></div>
-        <div class="upload-meta" id="bmeta">Images or animated GIF · up to 2 MB</div></section>
+        <div class="upload-meta" id="bmeta">Images up to 10 MB or an animated GIF up to 600 KB</div></section>
     </div>
     <p class="upload-hint">Tip: square images look best for your profile picture; wide images look best for your banner. Large non-GIF images are automatically optimized before saving.</p>
     <button id="psave" type="button">Save profile</button>`;
@@ -833,7 +1055,7 @@ function editProfile() {
     const data=file?null:oldData;
     if(file){ const url=URL.createObjectURL(file); const im=h('img'); im.src=url; im.onload=()=>URL.revokeObjectURL(url); area.appendChild(im); info.textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB · ready'; }
     else if(data){ const im=h('img'); im.src=data; area.appendChild(im); info.textContent='Current image · choose another to replace it'; }
-    else { area.textContent='No image selected'; info.textContent='PNG, JPG, WEBP or GIF · up to 2 MB'; }
+    else { area.textContent='No image selected'; info.textContent='PNG, JPG, WEBP or GIF · up to 10 MB'; }
   };
   setPreview(null,'#ppic','#pprev','#pmeta',old.pic,'pic');
   setPreview(null,'#pbanner','#bprev','#bmeta',old.banner,'banner');
@@ -841,7 +1063,7 @@ function editProfile() {
     q(input).onchange=()=>{
       const f=q(input).files[0]; if(!f)return;
       if(!f.type.startsWith('image/')){q(input).value='';say('Please choose an image file.');return;}
-      if(f.size>2*1024*1024){q(input).value='';say('That file is too large. Maximum image size is 2 MB.');return;}
+      if(f.size>10*1024*1024){q(input).value='';say('That file is too large. Maximum image size is 10 MB.');return;}
       if(!/^image\/(png|jpeg|webp|gif|avif|bmp)$/.test(f.type)){q(input).value='';say('Please use PNG, JPG, WEBP, GIF, AVIF or BMP.');return;}
       if(kind==='pic')clearPic=false; else clearBanner=false;
       setPreview(f,input,preview,meta,oldData,kind);
@@ -854,29 +1076,31 @@ function editProfile() {
   q('#psave').onclick=async()=>{
     const btn=q('#psave'); btn.disabled=true; btn.textContent='Preparing images…';
     try {
-      const convert=async f=>{
+      const fit=(f,W,Hh,maxChars)=>new Promise((res,rej)=>{
+        const u=URL.createObjectURL(f), im=new Image();
+        im.onload=()=>{ URL.revokeObjectURL(u); let q0=.86, sc=1, out='';
+          for(let k=0;k<7;k++){ const cv=document.createElement('canvas'); cv.width=Math.round(W*sc); cv.height=Math.round(Hh*sc); const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height);
+            const s2=Math.max(cv.width/im.width,cv.height/im.height), dw=im.width*s2, dh=im.height*s2; x.drawImage(im,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);
+            out=cv.toDataURL('image/jpeg',q0); if(out.length<maxChars)break; q0=Math.max(.5,q0-.08); sc*=.85; }
+          res(out); };
+        im.onerror=()=>rej(new Error('Could not read that picture.')); im.src=u; });
+      const convert=async(f,kind)=>{
         if(!f)return null;
-        if(f.size>2*1024*1024)throw Error('Each image must be 2 MB or smaller.');
-        // Keep profile images small enough for public Gun relays to replicate reliably.
-        // Animated GIFs are kept only when already small; large GIFs are rejected with guidance.
+        if(f.size>10*1024*1024)throw Error('Each image must be 10 MB or smaller.');
         if(f.type==='image/gif'){
-          if(f.size>45000) throw Error('For profile pictures, please use a GIF under 45 KB or choose a JPG/PNG. Large GIFs may not sync to other users.');
+          const lim=kind==='pic'?300000:600000;
+          if(f.size>lim)throw Error('That GIF is too big to share ('+Math.round(f.size/1000)+' KB). Profile picture GIFs can be up to 300 KB and banner GIFs up to 600 KB. A normal JPG or PNG of any size works.');
           return await readURL(f);
         }
-        return await shrink(f);
+        return kind==='pic'?await fit(f,384,384,200000):await fit(f,1000,334,450000);
       };
-      const pic=await convert(q('#ppic').files[0]), banner=await convert(q('#pbanner').files[0]);
+      const pic=await convert(q('#ppic').files[0],'pic'), banner=await convert(q('#pbanner').files[0],'banner');
       const profile={about:q('#pabout').value.trim(),pic:clearPic?'':(pic||old.pic||''),banner:clearBanner?'':(banner||old.banner||'')};
-      if ((profile.pic.length + profile.banner.length) > 145000) {
-        throw Error('Your profile images are still too large to sync. Try a smaller picture or banner.');
-      }
       btn.textContent='Saving profile…';
-      gun.get('~'+ME.pub).get('porch').get('profile').put(profile,ack=>{
-        if(ack && ack.err){btn.disabled=false;btn.textContent='Try again';say('Could not save your profile. Check your connection and try again.');return;}
-        profileCache[ME.pub]=profile; m.hidden=true; renderUser(); renderTabs(); say('Profile updated ✓');
-      });
-      // Gun relays may not acknowledge reliably; keep the form open if no confirmation arrives.
-      setTimeout(()=>{if(!m.hidden && btn.textContent==='Saving profile…'){btn.disabled=false;btn.textContent='Save profile';say('Still waiting for the network. You can try saving again.');}},12000);
+      profileCache[ME.pub]=profile;
+      publishMyProfile(profile);                                                    // instant + signed, so friends see it
+      try{ gun.get('~'+ME.pub).get('porch').get('profile').put(profile); }catch(e){}  // backup copy
+      m.hidden=true; renderUser(); renderTabs(); if(cur)draw(); say('Profile updated ✓');
     } catch(e){btn.disabled=false;btn.textContent='Save profile';say(e.message||'Could not prepare that image.');}
   };
 }
@@ -947,15 +1171,11 @@ voiceBtn.onclick = async () => {
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    const warnings=porchFileWarnings(f);
-    if(warnings.length && !confirm('⚠️ Porch File Safety Check\\n\\n'+warnings.join('\\n')+'\\n\\nPorch cannot scan this file for viruses. Continue anyway?'))return;
-    if (f.type.startsWith('image/')) {
-      if(f.size>8*1024*1024)throw new Error('Images must be under 8 MB.');
-      pend = { img: await shrink(f) };
-    } else if (f.type.startsWith('video/')) {
+    if (f.type.startsWith('image/')) pend = { img: await shrink(f) };
+    else if (f.type.startsWith('video/')) {
       if (f.size > 1100000) throw new Error('Videos must be under about 1 MB (a few seconds). Longer clips need a file host.');
       pend = { video: await readURL(f) };
-    } else throw new Error('Pictures and short videos only. Porch does not upload executable or unknown files.');
+    } else throw new Error('Pictures and short videos only.');
     showPrev();
   } catch (x) { say(x.message); }
 };
@@ -1124,12 +1344,12 @@ function joinGroup(name) {
 }
 
 async function openFriend(pub, alias, epub) {
-  if (!ME || !pub || pub === ME.pub) throw new Error('That private chat is not available.');
+  if (!ME || !pub || pub === ME.pub) throw new Error('That DM is not available.');
   const id = 'f:' + pub;
   let c = convs[id];
   if (!c) {
     const secret = await SEA.secret(epub, ME.pair);
-    if (!secret) throw new Error('Could not establish private-chat encryption. Please try again.');
+    if (!secret) throw new Error('Could not set up DM encryption. Please try again.');
     c = mkConv({ id, kind: 'f', name: alias || 'Friend', pub, secret, mutual: false, topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
   } else {
     c.name = alias || c.name || 'Friend';
@@ -1147,6 +1367,7 @@ async function openFriend(pub, alias, epub) {
   user.get('porch').get('friends').get(pub).on(d => {
     if (d && d.a) { c.mutual = true; renderTabs(); }
   });
+  dmCacheSet(pub, alias || c.name, epub);
   renderReqs(); renderTabs();
   return c;
 }
@@ -1165,25 +1386,29 @@ function putFriendRecord(node, value, label) {
   });
 }
 
+const dmStore = () => 'porch_dm_cache_' + (ME ? ME.pub : 'x');
+function dmCacheGet() { try { return JSON.parse(localStorage.getItem(dmStore())) || {}; } catch (e) { return {}; } }
+function dmCacheSet(pub, a, ep) { try { const c = dmCacheGet(); c[pub] = { a, ep }; localStorage.setItem(dmStore(), JSON.stringify(c)); } catch (e) {} }
+const onceT = (node, ms) => new Promise(res => { let d = false; const t = setTimeout(() => { if (!d) { d = true; res(null); } }, ms); node.once(v => { if (d) return; d = true; clearTimeout(t); res(v === undefined ? null : v); }); });
+async function fetchEpub(pub) {
+  const c = dmCacheGet()[pub]; if (c && c.ep) return c.ep;
+  for (let i = 0; i < 3; i++) { const e = await onceT(gun.get('~' + pub).get('epub'), 4000); if (e) return e; }
+  return null;
+}
 async function openOrRequestFriend(pub, hint) {
-  if (!pub || pub === ME.pub) throw new Error('You cannot open a private chat with yourself.');
-  const [mine, theirs, epub] = await Promise.all([
-    once(user.get('porch').get('friends').get(pub)),
-    once(gun.get('~' + pub).get('porch').get('friends').get(ME.pub)),
-    once(gun.get('~' + pub).get('epub'))
-  ]);
-  if (mine && mine.a || theirs && theirs.a) {
-    if (!epub) throw new Error('Could not load their encryption key. Try again.');
-    const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || mine?.a || theirs?.a || 'Friend';
-    // Repair the local mirror when the other person has already accepted.
-    if ((!mine || !mine.a) && theirs && theirs.a) {
-      await putFriendRecord(user.get('porch').get('friends').get(pub), { a: alias, ts: Number(theirs.ts) || Date.now() }, 'Friend list');
-    }
-    await openFriend(pub, alias, epub);
-    switchTo('f:' + pub);
-    return;
-  }
-  await sendFriendRequest(pub, hint);
+  if (!pub || pub === ME.pub) throw new Error('You cannot message yourself.');
+  const id = 'f:' + pub;
+  if (convs[id]) { switchTo(id); return; }                       // already there: just open it
+  const epub = await fetchEpub(pub);
+  if (!epub) throw new Error('Could not reach ' + (hint || 'that user') + ' yet. Check your connection and tap again.');
+  const alias = (await onceT(gun.get('~' + pub).get('alias'), 2500)) || hint || 'Friend';
+  await openFriend(pub, alias, epub);
+  switchTo(id);                                                  // the chat opens right away
+  (async () => {                                                 // then make sure they get a friend request
+    const [mine, theirs] = await Promise.all([onceT(user.get('porch').get('friends').get(pub), 4000), onceT(gun.get('~' + pub).get('porch').get('friends').get(ME.pub), 4000)]);
+    if (mine && mine.a || theirs && theirs.a) { if (convs[id]) { convs[id].mutual = true; renderTabs(); } return; }
+    await sendFriendRequest(pub, hint);
+  })().catch(() => {});
 }
 
 async function findUser(name) {
@@ -1205,16 +1430,18 @@ async function sendFriendRequest(pub, hint) {
   const existing = await once(user.get('porch').get('friends').get(pub));
   if (existing && existing.a) {
     const epub = await once(gun.get('~' + pub).get('epub'));
-    if (epub) { await openFriend(pub, existing.a, epub); switchTo('f:' + pub); }
-    return;
+    if (epub) await openFriend(pub, existing.a, epub);
+    return 'friends';
   }
   const alias = (await once(gun.get('~' + pub).get('alias'))) || hint || 'Friend';
   const oldRequest = await once(gun.get('porch-v1-requests').get(pub).get(ME.pub));
-  if (oldRequest && oldRequest.ts) { say('Friend request already sent to ' + alias + '.'); return; }
+  if (oldRequest && oldRequest.ts) { outgoing[pub] = { a: alias, ts: Number(oldRequest.ts) || Date.now() }; saveOut(); say('Friend request already sent to ' + alias + '.'); return 'already'; }
   const request={a:ME.alias,ts:Date.now(),from:ME.pub,to:pub};
   await new Promise((resolve,reject)=>gun.get('porch-v1-requests').get(pub).get(ME.pub).put(request,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));
   shout(inboxTopic(pub), { from: ME.pub, a: ME.alias, ts: request.ts });
+  outgoing[pub] = { a: alias, ts: request.ts }; saveOut();
   say('Friend request sent to ' + alias + '. They need to accept it first.');
+  return 'sent';
 }
 async function befriend(pub, hint) { return sendFriendRequest(pub, hint); }
 async function acceptFriendRequest(pub, hint) {
@@ -1247,13 +1474,14 @@ async function addFriend(name) {
   const pub = await findUser(name);
   if (!pub) throw new Error('Could not find "' + name + '". Check the spelling, or try again in a moment.');
   if (pub === ME.pub) throw new Error('That is you!');
-  await sendFriendRequest(pub, name);
+  return await sendFriendRequest(pub, name);
 }
 
 // Incoming requests stay pending until the user explicitly accepts them.
 const reqs = {};
 function renderReqs() {
   const box = $('reqs'); box.innerHTML = '';
+  const nb = $('frBadge'); if (nb) { const n = Object.keys(reqs).length; nb.textContent = n || ''; nb.hidden = !n; }
   Object.keys(reqs).forEach(k => {
     const d = document.createElement('div'); d.className = 'req';
     const s = document.createElement('span'); s.textContent = reqs[k] + ' sent you a friend request'; d.appendChild(s);
@@ -1269,11 +1497,96 @@ function renderReqs() {
   });
 }
 
+// ---- Friends page (like Discord): Online / All / Pending / Add Friend
+let outgoing = {}, hubTab = 'online';
+const outStore = () => 'porch_out_' + (ME ? ME.pub : 'x');
+function loadOut() { try { outgoing = JSON.parse(localStorage.getItem(outStore())) || {}; } catch (e) { outgoing = {}; } }
+function saveOut() { try { localStorage.setItem(outStore(), JSON.stringify(outgoing)); } catch (e) {} }
+async function removeFriend(pub) {
+  try { user.get('porch').get('friends').get(pub).put(null); gun.get('~' + pub).get('porch').get('friends').get(ME.pub).put(null); } catch (e) {}
+  const c = convs['f:' + pub]; if (c) c.mutual = false;
+  delete outgoing[pub]; saveOut(); renderTabs();
+}
+function fbtn(txt, title, fn, cls) { const b = h('button', 'fbtn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; }
+function frow(pub, name, sub, st) {
+  const r = h('div', 'frow'), a = avatar(name, st || '', pub); a.style.cursor = 'pointer'; a.onclick = () => showProfile(pub, name, false);
+  const d = h('div', 'finfo'); d.appendChild(h('b', '', name)); d.appendChild(h('small', '', sub));
+  const act = h('div', 'fact'); r.appendChild(a); r.appendChild(d); r.appendChild(act); r.act = act; return r;
+}
+function drawHub(force) {
+  const m = $('modal'), box = m.querySelector('#fbody'); if (!box) return;
+  m.querySelectorAll('.ftabs button').forEach(b => b.classList.toggle('on', b.dataset.t === hubTab));
+  const pend = Object.keys(reqs).length + Object.keys(outgoing).filter(k => !(convs['f:' + k] && convs['f:' + k].mutual)).length;
+  const pb = m.querySelector('#fpc'); pb.textContent = pend || ''; pb.hidden = !pend;
+  if (hubTab === 'add') {
+    if (!force && box.dataset.t === 'add') return;
+    box.dataset.t = 'add';
+    box.innerHTML = '<h4>Add Friend</h4><p class="mut">You can add friends with their Porch username.</p><div class="addrow"><input id="fnn" maxlength="21" autocomplete="off" placeholder="Enter a username"><button id="fsend" type="button">Send Friend Request</button></div><p id="fstat" class="mut" style="margin-top:10px"></p>';
+    const inp = box.querySelector('#fnn'), st = box.querySelector('#fstat'), go = box.querySelector('#fsend');
+    const send = async () => {
+      const name = inp.value.trim(); if (!name) return;
+      go.disabled = true; go.textContent = 'Sending…'; st.style.color = '';
+      try {
+        const r = await addFriend(name);
+        st.textContent = r === 'friends' ? name + ' is already your friend.' : r === 'already' ? 'You already sent a request to ' + name + '.' : '✓ Friend request sent to ' + name + '.';
+        if (r === 'sent') inp.value = '';
+      } catch (e) { st.textContent = e.message; st.style.color = '#ff6b6b'; }
+      go.disabled = false; go.textContent = 'Send Friend Request';
+    };
+    go.onclick = send; inp.onkeydown = e => { if (e.key === 'Enter') send(); };
+    return;
+  }
+  box.dataset.t = hubTab; box.innerHTML = '';
+  const friends = Object.values(convs).filter(c => c.kind === 'f' && c.mutual && !c.dead).sort((a, b) => a.name.localeCompare(b.name));
+  if (hubTab === 'online' || hubTab === 'all') {
+    const list = hubTab === 'online' ? friends.filter(c => members[c.pub]) : friends;
+    box.appendChild(h('div', 'sec', (hubTab === 'online' ? 'Online' : 'All friends') + ' — ' + list.length));
+    if (!list.length) box.appendChild(h('p', 'mut', hubTab === 'online' ? 'None of your friends are online right now.' : 'No friends yet. Use Add Friend to send a request.'));
+    list.forEach(c => {
+      const mem = members[c.pub], r = frow(c.pub, c.name, mem ? STAT[mem.st] || 'Online' : 'Offline', mem ? mem.st : '');
+      r.act.appendChild(fbtn('💬', 'Message', () => { m.hidden = true; openOrRequestFriend(c.pub, c.name).catch(e => say(e.message)); }));
+      if (hubTab === 'all') {
+        let armed = false;
+        const rm = fbtn('✕', 'Remove friend', () => { if (!armed) { armed = true; rm.textContent = '?'; rm.title = 'Tap again to remove'; setTimeout(() => { armed = false; rm.textContent = '✕'; }, 2500); return; } removeFriend(c.pub).then(() => drawHub(true)); }, 'bad');
+        r.act.appendChild(rm);
+      }
+      box.appendChild(r);
+    });
+  } else {
+    const inc = Object.keys(reqs), out = Object.keys(outgoing).filter(k => !(convs['f:' + k] && convs['f:' + k].mutual));
+    box.appendChild(h('div', 'sec', 'Pending — ' + (inc.length + out.length)));
+    if (!inc.length && !out.length) box.appendChild(h('p', 'mut', 'No pending friend requests.'));
+    inc.forEach(k => {
+      const r = frow(k, reqs[k], 'Incoming friend request', '');
+      r.act.appendChild(fbtn('✓', 'Accept', () => acceptFriendRequest(k, reqs[k]).then(() => drawHub(true)).catch(e => say(e.message))));
+      r.act.appendChild(fbtn('✕', 'Ignore', () => { gun.get('porch-v1-requests').get(ME.pub).get(k).put(null); gun.get('porch-v1-inbox-' + ME.pub).get(k).put(null); delete reqs[k]; renderReqs(); drawHub(true); }, 'bad'));
+      box.appendChild(r);
+    });
+    out.forEach(k => {
+      const r = frow(k, outgoing[k].a || 'Friend', 'Outgoing friend request', '');
+      r.act.appendChild(fbtn('✕', 'Cancel request', () => { gun.get('porch-v1-requests').get(k).get(ME.pub).put(null); delete outgoing[k]; saveOut(); drawHub(true); }, 'bad'));
+      box.appendChild(r);
+    });
+  }
+}
+function openFriends(tab) {
+  const m = $('modal'); m.hidden = false; m.innerHTML = ''; hubTab = tab || (Object.keys(reqs).length ? 'pending' : 'online');
+  const b = h('div', 'mbox fhub');
+  b.innerHTML = '<div class="mhd">FRIENDS <button class="x" id="fhx" type="button">✕</button></div><div class="ftabs"><button type="button" data-t="online">Online</button><button type="button" data-t="all">All</button><button type="button" data-t="pending">Pending <span class="badge" id="fpc" hidden></span></button><button type="button" data-t="add" class="addb">Add Friend</button></div><div id="fbody"></div>';
+  m.appendChild(b); closeDrawers();
+  b.querySelector('#fhx').onclick = () => m.hidden = true;
+  b.querySelectorAll('.ftabs button').forEach(x => x.onclick = () => { hubTab = x.dataset.t; drawHub(true); });
+  drawHub(true);
+}
+setInterval(() => { const m = $('modal'); if (!m.hidden && m.querySelector('.fhub') && hubTab !== 'add' && ME) drawHub(true); }, 2500);
+$('friendsBtn').onclick = () => openFriends();
+$('gm').onclick = () => gamingMode(!(document.fullscreenElement || document.body.classList.contains('rotated')));
+
 // ---- UI
 function switchTo(id) {
   cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'bot' ? '🤖 Porch Bot' : (cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name);
-  $('ctopic').textContent = cur.kind === 'bot' ? 'Automated helper · commands: /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : (cur.mutual ? 'Private · encrypted' : 'Private · waiting for them to accept'));
+  $('ctopic').textContent = cur.kind === 'bot' ? 'Games, tools & help · type /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : 'Direct message · end-to-end encrypted');
   $('voiceCall').hidden = !(cur.kind==='f' && cur.mutual);
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
@@ -1290,8 +1603,8 @@ function renderTabs() {
     const b = h('button', 'ch' + (c === cur ? ' on' : ''));
     b.type = 'button';
     b.dataset.conversationId = c.id;
-    b.setAttribute('aria-label', c.kind === 'bot' ? 'Open Porch Bot' : (c.kind === 'g' ? 'Open ' + c.name + ' channel' : 'Open private chat with ' + c.name));
-    if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name + (c.mutual ? '' : ' (pending)'))); }
+    b.setAttribute('aria-label', c.kind === 'bot' ? 'Open Porch Bot' : (c.kind === 'g' ? 'Open ' + c.name + ' channel' : 'Open DM with ' + c.name));
+    if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name)); }
     else if(c.kind==='bot'){b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
     else { b.appendChild(h('span', 'hash', '#')); b.appendChild(h('span', 'nm', c.name.toLowerCase())); }
     if (c.unread) b.appendChild(h('span', 'badge', c.unread));
@@ -1299,7 +1612,7 @@ function renderTabs() {
     b.onclick = () => { if (Date.now() - lastNavAt < 500) return; switchTo(c.id); };
     (c.kind === 'g' ? g : d).appendChild(b);
   });
-  if (!d.children.length) d.appendChild(h('small', '', 'No friends yet. Tap + to add one.'));
+  if (!d.children.length) d.appendChild(h('small', '', 'No DMs yet. Open Friends to start one.'));
   renderMembers(); renderUser();
 }
 ['chans', 'dms'].forEach(id => $(id).addEventListener('pointerdown', e => {
@@ -1326,7 +1639,7 @@ function draw() {
   const box = $('msgs'); box.innerHTML = '';
   const shown = cur.list.slice(-200);
   if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'bot' ? 'Porch Bot is ready. Type /help to get started.' : (cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
-    : 'This is the start of your private chat with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' They will see your request when they next open Porch.'))));
+    : 'This is the beginning of your direct message history with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' You are not friends yet. Tap their name and choose Add friend.'))));
   shown.forEach(m => {
     const mine = m.pub === ME.pub, ment = !mine && mentions(m.t);
     const r = h('div', 'msg' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (m.pending ? ' pending' : ''));
@@ -1338,11 +1651,7 @@ function draw() {
     if (mine && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
-    else if (m.t) {
-      b.appendChild(h('p', '', m.t));
-      const linkFlags=porchLinkWarnings(m.t);
-      if(linkFlags.length)b.appendChild(h('div','vwait','⚠ Porch Safety Check: '+linkFlags.join(' ')));
-    }
+    else if (m.t) b.appendChild(h('p', '', m.t));
     if (m.img && /^data:image\//.test(m.img)) { const i = h('img', 'pic'); i.src = m.img; i.alt = 'picture'; i.onclick = () => i.classList.toggle('big'); b.appendChild(i); }
     if (m.vm) {
       const u = cur.vdone[m.vm.split('|')[0]];
@@ -1399,36 +1708,6 @@ async function deleteChatMessage(c,m){
   }catch(e){say('Could not delete that message. Check your connection.');}
 }
 
-
-// Porch Safety Check: heuristic warnings only; it cannot scan files or certify a URL.
-const SHORT_LINK_HOSTS = ['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','buff.ly','cutt.ly','rb.gy'];
-function porchLinkWarnings(text){
-  const found=String(text||'').match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)||[], warnings=[];
-  for(const raw of found){
-    let u; try{u=new URL(raw.startsWith('www.')?'https://'+raw:raw);}catch(e){warnings.push('A link has an unusual or invalid format.');continue;}
-    const host=u.hostname.toLowerCase().replace(/\.$/,'');
-    if(u.protocol!=='https:')warnings.push('A link does not use HTTPS.');
-    if(SHORT_LINK_HOSTS.includes(host))warnings.push('A shortened link hides its final destination.');
-    if(host.includes('xn--'))warnings.push('A link uses an internationalized domain that may imitate another name.');
-    if(u.username||u.password)warnings.push('A link contains text before @ that can disguise its destination.');
-    if(/^(\d{1,3}\.){3}\d{1,3}$/.test(host))warnings.push('A link uses a raw IP address instead of a normal domain.');
-    if(host.split('.').some(x=>x.length>35)||host.includes('--'))warnings.push('A link has an unusual domain name.');
-  }
-  return [...new Set(warnings)];
-}
-function porchConfirmLinks(text){
-  const warnings=porchLinkWarnings(text);
-  if(!warnings.length)return true;
-  return confirm('⚠️ Porch Safety Check\n\nPotentially suspicious link:\n• '+warnings.join('\n• ')+'\n\nThis is only a warning, not a virus scan. Continue sending this link?');
-}
-function porchFileWarnings(file){
-  const name=String(file.name||'').toLowerCase(), warnings=[];
-  if(/\.(pdf|jpg|jpeg|png|mp4|mov)\.(exe|scr|bat|cmd|com|msi|js|vbs|ps1|apk)$/i.test(name))warnings.push('The filename has a double extension that may disguise its real file type.');
-  if(/\.(exe|scr|bat|cmd|com|msi|js|vbs|ps1|apk|jar|hta|iso)$/i.test(name))warnings.push('This file extension can run software or scripts.');
-  if(file.size>15*1024*1024)warnings.push('This file is unusually large.');
-  return warnings;
-}
-
 // Basic client-side Safe Chat filter. This is a convenience filter, not a guarantee or server-enforced moderation.
 const SAFE_CHAT_TERMS = ['fuck','shit','bitch','asshole','bastard','motherfucker','cunt','nigger','faggot'];
 function safeChatAllowed(text){
@@ -1443,7 +1722,6 @@ $('send').onsubmit = async e => {
   let t = $('txt').value.trim(); const now = Date.now();
   if ((!t && !pend) || now - last < 400 || !cur) return;
   if(t && !safeChatAllowed(t))return;
-  if(t && !porchConfirmLinks(t))return;
   last = now; $('txt').value = ''; t = slash(t);
   const c = cur;
   if(c.kind==='bot'){sendToPorchBot(c,t);return;}
@@ -1533,37 +1811,133 @@ function ensurePorchBot(){
     c.list=saved.filter(x=>x&&typeof x.t==='string').slice(-150);
     c.list.forEach(x=>c.cids.set(x.cid,x));
   }
-  if(!c.list.length)botSay(c,'Hey! I am Porch Bot 🤖. Type /help to see what I can do.');
+  if(!c.list.length)botSay(c,'Hey! I am Porch Bot 🤖, your built-in helper.\nI can play games (/trivia, /guess, /rps), do maths (/calc), set reminders (/remind 10m ...), change your theme (/theme ocean) and explain how Porch works.\nType /help to see everything!');
   renderTabs();
 }
 function botSay(c,t){
   const m={cid:'bot-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),t:String(t),ts:Date.now(),pub:'porch-bot',a:'Porch Bot'};
   c.list.push(m);c.cids.set(m.cid,m);saveBotHistory(c);if(c===cur)draw();else c.unread=(c.unread||0)+1;renderTabs();
 }
-function porchBotReply(text){
-  const t=String(text||'').trim(), low=t.toLowerCase();
-  if(/^\/(help|commands)\b/.test(low))return 'Hey! 🤖 I can help with Porch, online safety and everyday questions. Commands: /help, /time, /joke, /rules, /about. Try asking “how do I stay safe online?”, “what can you do?” or “tell me a fun fact”.';
-  if(/^\/time\b/.test(low))return 'Your local time is '+new Date().toLocaleString()+'.';
-  if(/^\/joke\b/.test(low)||/\b(tell me|say) (a )?joke\b/.test(low))return ['Why did the computer go to the doctor? It had a virus!','Why was the keyboard calm? It had control.','What do computers eat? Microchips!'][Math.floor(Math.random()*3)];
-  if(/^\/rules\b/.test(low)||/\b(porch rules|chat rules)\b/.test(low))return 'Porch rules: be respectful, do not spam, do not share passwords or private information, and report problems to a trusted moderator.';
-  if(/^\/about\b/.test(low)||/\b(who are you|what are you)\b/.test(low))return 'I am Porch Bot 🤖, the built-in helper. I run inside Porch without a paid AI API. I can answer common questions, but I am not ChatGPT and I cannot read other people’s private chats.';
-  if(/\b(hi|hello|hey|yo|sup)\b/.test(low))return 'Hey '+ME.alias+'! 👋 Good to see you here. What are we working on today?';
-  if(/\b(thanks|thank you|thx)\b/.test(low))return 'You are welcome! ✨ Happy to help.';
-  if(/\b(how are you|how r u)\b/.test(low))return 'I am running smoothly! ⚡ How is your day going?';
-  if(/\b(your name|ur name|name)\b/.test(low))return 'I am Porch Bot! 🤖 Your friendly helper inside Porch.';
-  if(/\b(what can you do|features|help me)\b/.test(low))return 'I can explain Porch features, share online-safety tips, tell jokes, give the time and help troubleshoot common chat problems. Type /help for commands.';
-  if(/\b(password|account hacked|hacked|phishing|scam)\b/.test(low))return 'Safety tip 🔐: never share your password or login code. If a message pressures you to sign in through a link, open the official site yourself instead. Change a compromised password on the official website and tell a trusted adult.';
-  if(/\b(link|website|url)\b/.test(low))return 'Before opening a link, check the exact domain, watch for misspellings and shortened URLs, and avoid entering passwords after following a message link. Porch can flag some warning signs, but it cannot guarantee a site is safe.';
-  if(/\b(file|download|virus|malware)\b/.test(low))return 'Download safety 🛡️: only download files you expected from a source you trust. Be extra careful with files that ask you to install or run something. Porch checks a few warning signs, but it is not a real antivirus scanner.';
-  if(/\b(porch|server|friend request|message|chat)\b/.test(low))return 'For Porch help, tell me what you are trying to do and what happens when you tap it. I will try to guide you step by step. 🙂';
-  if(/\b(sad|bad day|upset|stressed)\b/.test(low))return 'Sorry your day feels rough. 💜 Want to tell me what happened? I can listen and help you think through a next step.';
-  if(/\b(fun fact|fact)\b/.test(low))return 'Fun fact 🌟: the famous 1947 computer “bug” story involved a moth found in a computer relay.';
-  return 'I am not sure I understood that yet 😅 Could you say it another way? I can help with Porch, online safety, simple questions, jokes and common chat problems. Type /help to see what I can do.';
+const botState = { trivia: null, guess: null, riddle: null, started: Date.now() };
+const BOT_TRIVIA = [
+  ['Which planet is known as the Red Planet?', ['Venus', 'Mars', 'Jupiter', 'Mercury'], 1], ['How many sides does a hexagon have?', ['5', '6', '7', '8'], 1],
+  ['What is the largest ocean on Earth?', ['Atlantic', 'Indian', 'Pacific', 'Arctic'], 2], ['Which gas do plants take in from the air?', ['Oxygen', 'Nitrogen', 'Carbon dioxide', 'Helium'], 2],
+  ['How many players are on a football (soccer) team on the pitch?', ['9', '10', '11', '12'], 2], ['What is the capital of Japan?', ['Kyoto', 'Osaka', 'Tokyo', 'Nagoya'], 2],
+  ['Which is the fastest land animal?', ['Lion', 'Cheetah', 'Horse', 'Leopard'], 1], ['What do bees make?', ['Silk', 'Honey', 'Milk', 'Sap'], 1],
+  ['How many continents are there?', ['5', '6', '7', '8'], 2], ['What is 12 × 12?', ['124', '134', '144', '154'], 2],
+  ['Which planet has the most famous rings?', ['Saturn', 'Mars', 'Earth', 'Neptune'], 0], ['What is H2O?', ['Salt', 'Water', 'Air', 'Sugar'], 1],
+  ['In gaming, what does "FPS" usually mean?', ['First Person Shooter', 'Fast Play Speed', 'Final Power Stage', 'Free Play Session'], 0], ['Which is the smallest prime number?', ['0', '1', '2', '3'], 2],
+  ['How many days are in a leap year?', ['364', '365', '366', '367'], 2], ['Which organ pumps blood around the body?', ['Lungs', 'Liver', 'Heart', 'Kidney'], 2]
+];
+const BOT_RIDDLES = [['What has keys but cannot open locks?', ['keyboard', 'piano']], ['What gets wetter the more it dries?', ['towel']], ['What has hands but cannot clap?', ['clock']], ['What can you catch but not throw?', ['cold']], ['What goes up but never comes down?', ['age']], ['I speak without a mouth and hear without ears. What am I?', ['echo']]];
+const BOT_FACTS = ['Honey never spoils. Edible honey has been found in ancient tombs.', 'Octopuses have three hearts.', 'A day on Venus is longer than its year.', 'Bananas are berries, but strawberries are not.', 'There are more possible chess games than atoms in the observable universe.', 'The first video game console game with a score was Pong-style tennis in the 1970s.', 'Sound cannot travel through space because there is no air to carry it.', 'A group of flamingos is called a flamboyance.', 'Lightning is about five times hotter than the surface of the Sun.', 'Your brain uses roughly 20% of your body\'s energy.'];
+const BOT_JOKES = ['Why did the computer go to the doctor? It had a virus!', 'Why was the keyboard calm? It had control.', 'What do computers eat? Microchips!', 'Why do programmers prefer dark mode? Because light attracts bugs.', 'I would tell you a UDP joke, but you might not get it.', 'Why did the gamer bring a ladder? To reach the next level.', 'What is a ghost\'s favourite game? Hide and shriek.', 'Why was the JavaScript developer sad? They did not know how to null their feelings.', 'How do robots eat guacamole? With computer chips.', 'Why did the scarecrow win an award? He was outstanding in his field.'];
+const BOT_QUOTES = ['Small steps still move you forward.', 'Done is better than perfect, and shipped beats both.', 'Every expert was once a beginner who kept going.', 'Be kind. You never know what someone is carrying.', 'The best time to start was yesterday. The next best time is now.', 'Level up a little every day.'];
+const BOT_8BALL = ['Yes, definitely.', 'It is certain.', 'Most likely.', 'Signs point to yes.', 'Ask again later.', 'Cannot predict now.', 'Better not tell you now.', 'Do not count on it.', 'My sources say no.', 'Very doubtful.'];
+const BOT_FONTS = { default: 'Default', pixel: 'Pixel', terminal: 'Retro terminal', classic: 'Classic serif', elegant: 'Elegant', rounded: 'Rounded', hand: 'Handwriting', comic: 'Comic', mono: 'Monospace', silk: 'Pixel 2', typewriter: 'Typewriter', script: 'Script', scifi: 'Sci-fi', bubble: 'Bubble', gothic: 'Gothic', bangers: 'Comic book' };
+const botPick = a => a[Math.floor(Math.random() * a.length)];
+function botCalc(src) {
+  const s = src.toLowerCase().replace(/×/g, '*').replace(/÷/g, '/').replace(/\s+/g, ''); let i = 0;
+  const num = () => { const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+  const prim = () => {
+    if (s[i] === '(') { i++; const v = expr(); if (s[i++] !== ')') throw 0; return v; }
+    const f = /^(sqrt|sin|cos|tan|log|ln|abs|round|floor|ceil|pi|e)/.exec(s.slice(i));
+    if (f) { i += f[0].length; if (f[0] === 'pi') return Math.PI; if (f[0] === 'e') return Math.E; if (s[i++] !== '(') throw 0; const v = expr(); if (s[i++] !== ')') throw 0; return ({ sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil })[f[0]](v); }
+    return num();
+  };
+  const un = () => { if (s[i] === '-') { i++; return -un(); } if (s[i] === '+') { i++; return un(); } const b = prim(); return s[i] === '^' ? (i++, Math.pow(b, un())) : b; };
+  const term = () => { let v = un(); while (s[i] === '*' || s[i] === '/' || s[i] === '%') { const o = s[i++], r = un(); v = o === '*' ? v * r : o === '/' ? v / r : v % r; } return v; };
+  const expr = () => { let v = term(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], r = term(); v = o === '+' ? v + r : v - r; } return v; };
+  try { const v = expr(); if (i !== s.length || !isFinite(v)) return null; return Math.round(v * 1e9) / 1e9; } catch (e) { return null; }
+}
+function botDur(txt) { const m = /^(\d+)\s*(s|sec|secs|seconds?|m|min|mins|minutes?|h|hr|hrs|hours?)?\b\s*(.*)$/i.exec(txt.trim()); if (!m) return null; const n = +m[1], u = (m[2] || 'm')[0].toLowerCase(); const ms = n * (u === 's' ? 1e3 : u === 'h' ? 36e5 : 6e4); return ms > 0 && ms <= 864e5 ? { ms, rest: m[3].trim(), label: n + ' ' + (u === 's' ? 'second' : u === 'h' ? 'hour' : 'minute') + (n === 1 ? '' : 's') } : null; }
+const BOT_CMDS = ['help', 'ping', 'time', 'date', 'uptime', 'roll', 'flip', 'coin', '8ball', 'choose', 'rps', 'guess', 'trivia', 'riddle', 'answer', 'joke', 'fact', 'quote', 'calc', 'timer', 'remind', 'theme', 'font', 'status', 'sound', 'online', 'stats', 'friends', 'servers', 'profile', 'gaming', 'privacy', 'rules', 'about', 'tips', 'clear'];
+function botLev(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+function porchBotReply(text, c) {
+  const t = String(text || '').trim(), low = t.toLowerCase(), me = ME ? ME.alias : 'friend';
+  // answers to a running game
+  if (botState.trivia && /^[a-d]$/i.test(t)) return botAnswer(t);
+  if (botState.guess && /^\d{1,4}$/.test(t)) return botGuess(+t);
+  if (botState.riddle && !t.startsWith('/')) { const r = botState.riddle; if (r[1].some(a => low.includes(a))) { botState.riddle = null; return '✅ Yes! The answer is "' + r[1][0] + '". Nice one, ' + me + '!'; } }
+  const m = /^\/(\S+)\s*(.*)$/.exec(t);
+  if (m) {
+    const cmd = m[1].toLowerCase(), arg = m[2].trim();
+    switch (cmd) {
+      case 'help': case 'commands': case 'h': case '?':
+        return '🤖 Porch Bot commands\n🎮 Fun: /roll 2d6 · /flip · /8ball question · /choose a | b | c · /rps rock · /guess · /trivia · /riddle · /joke · /fact · /quote\n🧰 Tools: /calc 2+2*3 · /timer 5m · /remind 10m take a break · /time · /date · /ping · /uptime\n⚙️ Settings: /theme name · /font name · /status online · /sound on|off\nℹ️ Info: /online · /stats · /friends · /servers · /profile · /gaming · /privacy · /rules · /tips · /about\nTip: you can also just talk to me, like "how do I add a friend?"';
+      case 'ping': return '🏓 Pong! (' + (net > 0 || mqUp > 0 ? 'connected to the network' : 'network is still connecting') + ')';
+      case 'time': return '🕒 Your local time is ' + new Date().toLocaleTimeString() + '.';
+      case 'date': return '📅 Today is ' + new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + '.';
+      case 'uptime': { const s = Math.floor((Date.now() - botState.started) / 1000); return '⏱ You have had Porch open for ' + Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm ' + (s % 60) + 's.'; }
+      case 'roll': case 'dice': { const d = /^(\d{1,2})?d(\d{1,3})$/i.exec(arg || '1d6'); if (!d) return 'Use it like /roll 2d6 (up to 99 dice, 999 sides).'; const n = +(d[1] || 1), sd = +d[2], r = [...Array(n)].map(() => 1 + Math.floor(Math.random() * sd)); return '🎲 ' + n + 'd' + sd + ': ' + r.join(' + ') + (n > 1 ? ' = ' + r.reduce((a, b) => a + b) : ''); }
+      case 'flip': case 'coin': return '🪙 ' + (Math.random() < .5 ? 'Heads' : 'Tails') + '!';
+      case '8ball': return arg ? '🎱 ' + botPick(BOT_8BALL) : '🎱 Ask a yes/no question, like /8ball will I win today?';
+      case 'choose': { const o = arg.split(/\s*[|,]\s*|\s+or\s+/i).filter(Boolean); return o.length < 2 ? 'Give me at least two options, like /choose pizza | burgers | tacos' : '🤔 I choose: ' + botPick(o); }
+      case 'rps': { const o = ['rock', 'paper', 'scissors'], u = o.find(x => x.startsWith(arg.toLowerCase())) ; if (!u || !arg) return 'Play with /rps rock, /rps paper or /rps scissors.'; const b = botPick(o), w = u === b ? 'It is a draw!' : (u === 'rock' && b === 'scissors') || (u === 'paper' && b === 'rock') || (u === 'scissors' && b === 'paper') ? 'You win! 🎉' : 'I win! 😎'; return '✊✋✌️ You: ' + u + ' · Me: ' + b + '\n' + w; }
+      case 'guess': botState.guess = { n: 1 + Math.floor(Math.random() * 100), tries: 0 }; return '🔢 I am thinking of a number from 1 to 100. Type your guess as a number!';
+      case 'trivia': { const q = botPick(BOT_TRIVIA); botState.trivia = q; return '🧠 Trivia time!\n' + q[0] + '\n' + q[1].map((o, i) => 'ABCD'[i] + ') ' + o).join('\n') + '\nReply with A, B, C or D.'; }
+      case 'riddle': botState.riddle = botPick(BOT_RIDDLES); return '❓ Riddle: ' + botState.riddle[0] + '\n(Type your answer, or /answer to give up)';
+      case 'answer': if (botState.trivia) return botAnswer(arg.charAt(0) || ''); if (botState.riddle) { const a = botState.riddle[1][0]; botState.riddle = null; return 'The answer was "' + a + '".'; } return 'There is nothing to answer right now. Try /trivia or /riddle.';
+      case 'joke': return '😄 ' + botPick(BOT_JOKES);
+      case 'fact': return '📚 ' + botPick(BOT_FACTS);
+      case 'quote': return '✨ ' + botPick(BOT_QUOTES);
+      case 'calc': case 'math': { if (!arg) return 'Try /calc (12+8)*3 or /calc sqrt(81)+2^3'; const v = botCalc(arg); return v === null ? 'I could not work that out. I understand + - * / % ^ ( ) and sqrt, abs, round, sin, cos, tan, log, ln, pi, e.' : '🧮 ' + arg + ' = ' + v; }
+      case 'timer': case 'remind': case 'reminder': { const d = botDur(arg); if (!d) return 'Try /timer 5m or /remind 10m drink water (s = seconds, m = minutes, h = hours, up to 24h). Works while Porch stays open.'; const msg = d.rest || 'Time is up!'; setTimeout(() => { const bc = convs['bot:porch']; if (bc) { botSay(bc, '⏰ ' + (cmd === 'timer' ? 'Timer finished!' : 'Reminder: ' + msg)); ping(); } }, d.ms); return '⏳ Okay! I will ping you in ' + d.label + (d.rest ? ' about: ' + d.rest : '') + '.'; }
+      case 'theme': { if (!arg) return '🎨 Themes: ' + Object.keys(THEMES).join(', ') + '\nUse /theme ocean'; const k = Object.keys(THEMES).find(x => x === arg.toLowerCase() || THEMES[x][0].toLowerCase().startsWith(arg.toLowerCase())); if (!k) return 'No theme called "' + arg + '". Try /theme to see the list.'; prefs.theme = k; savePrefs(); return '🎨 Switched to ' + THEMES[k][0] + '.'; }
+      case 'font': { if (!arg) return '🔤 Fonts: ' + Object.keys(BOT_FONTS).join(', ') + '\nUse /font pixel'; const k = Object.keys(BOT_FONTS).find(x => x === arg.toLowerCase()); if (!k) return 'No font called "' + arg + '". Try /font to see the list.'; prefs.font = k; savePrefs(); return '🔤 Text style set to ' + BOT_FONTS[k] + '.'; }
+      case 'status': { const k = arg.toLowerCase(); if (!['online', 'idle', 'dnd', 'invisible'].includes(k)) return 'Use /status online, idle, dnd or invisible. Yours is "' + prefs.status + '".'; prefs.status = k; savePrefs(); return '🟢 Status set to ' + k + '.'; }
+      case 'sound': { if (!/^(on|off)$/i.test(arg)) return 'Sounds are ' + (prefs.sound ? 'on' : 'off') + '. Use /sound on or /sound off.'; prefs.sound = /on/i.test(arg); savePrefs(); return '🔔 Notification sounds ' + (prefs.sound ? 'on' : 'off') + '.'; }
+      case 'online': { const n = Object.values(members).map(x => x.a).filter(Boolean); return '🟢 Online right now: ' + (n.length ? n.join(', ') + ' and you.' : 'just you.'); }
+      case 'stats': { const cs = Object.values(convs), dms = cs.filter(x => x.kind === 'f').length, ch = cs.filter(x => x.kind === 'g').length; return '📊 Your Porch\nName: ' + me + '\nChannels joined: ' + ch + '\nDMs: ' + dms + '\nTheme: ' + (THEMES[prefs.theme] ? THEMES[prefs.theme][0] : prefs.theme) + '\nPeople online: ' + (Object.keys(members).length + 1); }
+      case 'friends': return '👥 To add a friend: open Friends in the sidebar → Add Friend → type their username. Or tap someone\'s name or picture in chat and choose Add friend. They accept under Pending, then you can DM each other.';
+      case 'servers': return '🛡 Servers: tap the ＋ on the server strip to create one, or ⌕ to explore. Inside a server you can make channels and invite people.';
+      case 'profile': return '🖼 Profile: open Settings (⚙) or tap your own picture → Edit profile. Pictures and banners up to 10 MB work (GIFs: 300 KB for pictures, 600 KB for banners).';
+      case 'gaming': return '🎮 Gaming mode: tap the 🎮 button on your phone (or Settings → Gaming mode). It goes fullscreen and sideways so everything fits.';
+      case 'privacy': return '🔒 Privacy: channels and servers are public to people who join them. DMs are end-to-end encrypted between you two. Never share your password with anyone, including me.';
+      case 'rules': return '📜 Porch rules: be respectful, no spam, no sharing private information, and report problems to a moderator or server owner.';
+      case 'about': return '🤖 I am Porch Bot, a built-in helper that runs on your device. I am not a live AI and I cannot read your DMs. I can play games, do maths, set reminders, change your theme, and explain how Porch works.';
+      case 'tips': return '💡 Tips: tap a name to see a profile · /roll works in any channel · swipe the ☰ for servers · try Settings → Themes for animated backgrounds · use @name to mention someone.';
+      case 'clear': { c.list.length = 0; c.cids.clear(); saveBotHistory(c); setTimeout(() => botSay(c, '🧹 Cleared. Type /help to see what I can do.'), 100); return null; }
+    }
+    const near = BOT_CMDS.map(x => [x, botLev(cmd, x)]).sort((a, b) => a[1] - b[1])[0];
+    return near && near[1] <= 2 ? 'I do not know /' + cmd + '. Did you mean /' + near[0] + '?' : 'I do not know /' + cmd + '. Type /help to see everything I can do.';
+  }
+  // normal chat
+  if (/^(hi|hello|hey|yo|sup|hola|salam|assalamu|as-salam)\b/.test(low)) return 'Hey ' + me + '! 👋 What can I do for you? Try /help, or ask me how something works.';
+  if (/\b(thanks|thank you|thx|shukran)\b/.test(low)) return 'You are welcome! ✨';
+  if (/\b(how are you|how r u|whats up|what's up)\b/.test(low)) return 'Running at full power, thanks for asking! ⚡ How are you?';
+  if (/\b(who are you|what are you|your name)\b/.test(low)) return 'I am Porch Bot 🤖, the helper built into Porch. Type /about to learn more.';
+  if (/\b(bye|goodbye|see you|cya|good night)\b/.test(low)) return 'See you soon, ' + me + '! 👋';
+  if (/\b(bored|boring)\b/.test(low)) return 'Let us fix that! Try /trivia, /riddle, /guess, /rps rock or /joke 🎮';
+  if (/\b(add|find|make).*(friend)|friend request/.test(low)) return botPick(['/friends']) && porchBotReply('/friends', c);
+  if (/\b(server|servers)\b/.test(low)) return porchBotReply('/servers', c);
+  if (/\b(profile|avatar|pfp|picture|banner)\b/.test(low)) return porchBotReply('/profile', c);
+  if (/\b(theme|themes|color|colour|dark|light)\b/.test(low)) return '🎨 You can change themes in Settings, or just type /theme ocean (or any theme name). Type /theme to see them all.';
+  if (/\b(font|text style|pixel)\b/.test(low)) return porchBotReply('/font', c);
+  if (/\b(phone|mobile|landscape|rotate|tilt|fit|gaming mode)\b/.test(low)) return porchBotReply('/gaming', c);
+  if (/\b(password|login|log in|sign in)\b/.test(low)) return '🔑 If login fails, wait a few seconds for the network and try again (I try up to 4 times). Passwords cannot be recovered, so keep yours safe. You can change it in Settings.';
+  if (/\b(dm|message|private|encrypt)/.test(low)) return porchBotReply('/privacy', c);
+  if (/\b(joke|funny|laugh)\b/.test(low)) return '😄 ' + botPick(BOT_JOKES);
+  if (/\b(time|clock)\b/.test(low)) return porchBotReply('/time', c);
+  const calc = /^[\d\s+\-*/().%^]+$/.test(t) && /\d/.test(t) && /[+\-*/%^]/.test(t) ? botCalc(t) : null;
+  if (calc !== null) return '🧮 ' + t + ' = ' + calc;
+  return 'Hmm, I am not sure what you mean. 🤔 Try one of these: /help, /trivia, /joke, /calc 2+2, or ask "how do I add a friend?"';
+}
+function botAnswer(letter) {
+  const q = botState.trivia; if (!q) return 'No trivia question is running. Type /trivia!';
+  const i = 'abcd'.indexOf(String(letter).toLowerCase()); if (i < 0) return 'Answer with A, B, C or D.';
+  botState.trivia = null; return i === q[2] ? '✅ Correct! ' + q[1][q[2]] + ' 🎉' : '❌ Not quite. The answer was ' + 'ABCD'[q[2]] + ') ' + q[1][q[2]] + '.';
+}
+function botGuess(n) {
+  const g = botState.guess; if (!g) return null; g.tries++;
+  if (n === g.n) { botState.guess = null; return '🎯 Yes! It was ' + g.n + '. You got it in ' + g.tries + ' ' + (g.tries === 1 ? 'try' : 'tries') + '!'; }
+  return (n < g.n ? '⬆️ Higher' : '⬇️ Lower') + '! (try ' + g.tries + ')';
 }
 function sendToPorchBot(c,text){
   const userMsg={cid:'you-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),t:text,ts:Date.now(),pub:ME.pub,a:ME.alias};
   c.list.push(userMsg);c.cids.set(userMsg.cid,userMsg);saveBotHistory(c);draw();
-  setTimeout(()=>botSay(c,porchBotReply(text)),350);
+  let r; try { r = porchBotReply(text, c); } catch (e) { r = 'Oops, something went wrong on my side. Try /help.'; }
+  if (r) setTimeout(() => botSay(c, r), 350 + Math.min(900, String(r).length * 3));
 }
 
 // ---- logged in
@@ -1572,7 +1946,8 @@ gun.on('auth', () => {
   ME = { alias: pendingAlias || user.is.alias || 'me', pub: user.is.pub, pair: user._.sea };
   porchTrackSoul('~' + ME.pub);
   gun.get('porch-v1-voice-inbox').get(ME.pub).map().on(async call=>{if(!call||call.status!=='ringing'||call.to!==ME.pub||porchCallId||porchIncoming)return;porchIncoming=call;const box=$('voiceStatus');if(box)box.remove();const row=h('div','req');row.id='voiceStatus';row.appendChild(h('span','',(call.fromName||'A friend')+' is calling…'));const accept=h('button','y','Accept');accept.onclick=acceptVoiceCall;const decline=h('button','','Decline');decline.onclick=declineVoiceCall;row.append(accept,decline);$('reqs').prepend(row);});
-  gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); } });
+  gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); if(!window.__profPub){ window.__profPub=1; setTimeout(()=>publishMyProfile(d),1500); } } });
+  watchProfileMqtt(ME.pub);
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
   gun.get('porch').get('usernames').get(ME.alias.toLowerCase()).put({ alias: ME.alias, pub: ME.pub });
@@ -1608,7 +1983,8 @@ gun.on('auth', () => {
   const savedGroups = ls.get('porch_groups', []);
   savedGroups.filter(n => !base.some(x => x.toLowerCase() === String(n).toLowerCase())).forEach(joinGroup);
   ls.set('porch_groups', [...base, ...Object.values(convs).filter(c => c.kind === 'g' && !base.some(x => x.toLowerCase() === c.name.toLowerCase())).map(c => c.name)]);
-  ensurePorchBot();
+  ensurePorchBot(); loadOut(); setTimeout(gmPrompt, 2000);
+  Object.entries(dmCacheGet()).forEach(([pub, v]) => { if (v && v.ep && !convs['f:' + pub]) openFriend(pub, v.a, v.ep).catch(() => {}); });   // private chats come back after a reload
   switchTo('g:general');
   renderTabs();
   renderUser();
@@ -1666,7 +2042,7 @@ function paintServers(){
   Object.values(porchServers).forEach(s=>{
     const b=h('button','server-icon'+(activeServer===s.id?' active':''));
     if(s.icon){const im=h('img');im.src=s.icon;im.alt=s.name;b.appendChild(im);}else b.textContent=(s.name||'S').slice(0,1).toUpperCase();
-    b.title=s.name+' · '+(s.visibility==='public'?'Public':'Private')+' server'; b.onclick=()=>openServerPanel(s.id); rail.appendChild(b);
+    b.title=s.name+' · '+(s.visibility==='public'?'Public':'Private')+' server'; b.onclick=()=>{closeDrawers();openServerPanel(s.id);}; rail.appendChild(b);
   });
 }
 // Keep the signed-in user's server membership index live. Reading the whole
@@ -1789,9 +2165,7 @@ function drawServerChat(id){
     row.appendChild(h('b','',m.a||'User'));
     row.appendChild(h('time','',new Date(m.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})));
     if(m.pub===ME.pub&&!m.deleted){const del=h('button','server-delete','Delete');del.type='button';del.onclick=()=>deleteServerMessage(id,m);row.appendChild(del);}
-    row.appendChild(h('p',m.deleted?'deleted-note':'',m.deleted?'Message deleted':m.t));
-    if(!m.deleted&&m.t){const flags=porchLinkWarnings(m.t);if(flags.length)row.appendChild(h('div','vwait','⚠ Porch Safety Check: '+flags.join(' ')));}
-    box.appendChild(row);
+    row.appendChild(h('p',m.deleted?'deleted-note':'',m.deleted?'Message deleted':m.t)); box.appendChild(row);
   });
   box.scrollTop=box.scrollHeight;
 }
@@ -1816,7 +2190,6 @@ async function sendServerMessage(id){
   const input=$('svchatinput'); if(!input)return;
   const t=input.value.trim(); if(!t)return;
   if(!safeChatAllowed(t))return;
-  if(!porchConfirmLinks(t))return;
   if(t.length>1000)return say('Server messages must be 1,000 characters or less.');
   // Clear the composer immediately; membership checks and durable relay saving
   // happen asynchronously so a slow acknowledgement never freezes typing.
@@ -1957,9 +2330,9 @@ async function setChannelPinned(id,channelId,m,pinned){
 }
 async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!confirm('Delete this channel message for everyone?'))return;const body={serverId:id,channelId,cid:m.cid,deleted:true,ts:Date.now()};try{const msg={...body,pub:ME.pub,a:ME.alias,sig:await SEA.sign(body,ME.pair)};const topic='porch-v1/server/'+h53(id+':'+channelId);shout(topic,msg);shoutHistory(topic+'/m/'+m.cid,msg);await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));const key=id+':'+channelId;serverChatCache[key][m.cid]={cid:m.cid,pub:ME.pub,a:ME.alias,deleted:true,ts:body.ts};if(activeServer===id&&openServerChatId===key){const log=$('svchatlog');if(log){log.innerHTML='';Object.values(serverChatCache[key]).sort((a,b)=>a.ts-b.ts).forEach(x=>{const row=h('div','server-chat-msg');row.appendChild(h('b','',x.a));row.appendChild(h('p','deleted-note','Message deleted'));log.appendChild(row);});}}}catch(e){say('Could not delete that channel message.');}}
 
-$('serverAdd').onclick=createServerUI;
+$('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
 $('serverAddMobile').onclick=createServerUI;
-$('serverExplore').onclick=openServerHub;
+$('serverExplore').onclick=()=>{closeDrawers();openServerHub();};
 $('serverExploreMobile').onclick=openServerHub;
 if(location.hash.includes('invite=')){
   const tok=location.hash.split('invite=')[1].split('&')[0];
