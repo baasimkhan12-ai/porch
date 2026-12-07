@@ -29,7 +29,7 @@
     <div class="scroll">
       <button class="ch friendsbtn" id="friendsBtn" type="button"><span class="hash">👥</span><span class="nm">Friends</span><span class="badge" id="frBadge" hidden></span></button>
       <div class="sec">Text channels <button id="addg" title="New channel">+</button></div><div id="chans"></div>
-      <div class="sec">Direct messages <button id="addf" title="Add a friend">+</button></div><div id="dms"></div>
+      <div class="sec" id="dmsec">Direct messages <button id="addf" title="Add a friend">+</button></div><div id="dms"></div>
     </div>
     <div class="user" id="userbar"></div>
   </aside>
@@ -476,6 +476,38 @@
   body[data-theme=retro]::after, body[data-theme=cyber]::after, body[data-theme=matrix]::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:6; background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px); }
   body[data-theme=arcade] .rail { background:linear-gradient(180deg,var(--bg0),#1a0b3a,var(--bg0)); background-size:100% 300%; animation:bgshift 12s ease infinite; }
   @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
+
+  /* ===== servers (Discord style) and voice call panel ===== */
+  body.srvmode #dmsec, body.srvmode #dms, body.srvmode #friendsBtn { display:none; }
+  body .shead b.srvn { cursor:pointer; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  body .shead b.srvn::after { content:' ▾' !important; }
+  .logo { cursor:pointer; }
+  .sv-grid { display:grid; gap:10px; max-height:44vh; overflow-y:auto; margin-top:8px; }
+  .sv-card { display:flex; gap:12px; align-items:center; background:var(--bg0); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .sv-card .server-icon { width:48px; height:48px; flex:none; display:grid; place-items:center; font:800 18px Orbitron, sans-serif; overflow:hidden; }
+  .sv-card .server-icon img { width:100%; height:100%; object-fit:cover; }
+  .sv-info { flex:1; min-width:0; } .sv-info b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sv-info small { display:block; margin:0; text-align:left; }
+  .jbtn { background:var(--acc); color:#000; border:0; border-radius:8px; padding:7px 14px; font-weight:800; }
+  .jbtn.sec2 { background:var(--bg3); color:var(--ink); }
+  .cats { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .cats button { border:1px solid var(--line); background:none; border-radius:999px; padding:3px 12px; font-size:14px; }
+  .cats button.on { background:var(--acc); color:#000; border-color:var(--acc); }
+  .tpls { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px 0; }
+  .tpls button { border:2px solid var(--line); background:var(--bg0); border-radius:10px; padding:8px; text-align:left; }
+  .tpls button.on { border-color:var(--acc2); box-shadow:var(--glow); }
+  .exjoin { display:flex; gap:8px; margin-top:10px; } .exjoin input { margin:0; }
+  .exjoin button { background:var(--acc); color:#000; border:0; border-radius:8px; padding:0 16px; font-weight:800; }
+  .sv-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+  .sv-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sv-row button { border:1px solid var(--line); background:none; border-radius:8px; padding:2px 10px; }
+  .sv-row button.bad { border-color:#ff3b5c; color:#ff8da0; }
+  .sv-menu { display:grid; gap:8px; } .sv-menu button { text-align:left; background:var(--bg0); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .sv-menu button.bad { border-color:#ff3b5c; color:#ff8da0; }
+  .callbox { position:fixed; top:max(10px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:70; display:flex; align-items:center; gap:12px; background:var(--bg1); border:1px solid var(--acc); border-radius:16px; padding:10px 14px; box-shadow:var(--glow), 0 8px 30px #000a; min-width:min(340px,92vw); }
+  .cinfo { flex:1; min-width:0; } .cinfo b { display:block; } .cinfo small { margin:0; text-align:left; display:block; }
+  .cact { display:flex; gap:8px; } .cbtn { width:46px; height:46px; border-radius:50%; border:0; background:var(--bg3); font-size:19px; }
+  .cbtn.ok { background:#23a55a; color:#fff; } .cbtn.bad { background:#ff3b5c; color:#fff; }
 </style>
 
 <script>
@@ -880,6 +912,7 @@ setInterval(() => { let ch = false; for (const k in members) if (Date.now() - me
 function renderMembers() {
   const box = $('mem');
   if (!ME) { box.innerHTML = ''; return; }
+  if (srvView) { renderSrvMembers(); return; }
   const sig = JSON.stringify([ME.pub, prefs.status, prefs.about, Object.entries(members).map(([k, m]) => [k, m.st, m.a, m.ab]), Object.values(convs).filter(c => c.kind === 'f').map(c => [c.pub, c.name, !!c.mutual])]) + profSig();
   if (box.dataset.sig === sig && box.children.length) return;
   box.dataset.sig = sig; box.innerHTML = '';
@@ -977,7 +1010,7 @@ $('bg').onclick = () => { document.body.classList.toggle('sideopen'); document.b
 $('bm').onclick = () => { document.body.classList.toggle('memopen'); document.body.classList.remove('sideopen'); };
 const closeDrawers = () => document.body.classList.remove('sideopen', 'memopen');
 document.addEventListener('click', e => { if (document.body.classList.contains('sideopen') && !e.target.closest('.side, .rail, #bg')) closeDrawers(); });
-$('addg').onclick = () => { $('ff').hidden = true; $('gf').hidden = !$('gf').hidden; if (!$('gf').hidden) $('gn').focus(); closeDrawers(); };
+$('addg').onclick = () => { if (srvView) { srvAddChannel(); return; } $('ff').hidden = true; $('gf').hidden = !$('gf').hidden; if (!$('gf').hidden) $('gn').focus(); closeDrawers(); };
 $('addf').onclick = () => openFriends('add');
 
 // Keep the profile action on the stable modal root so it remains reliable
@@ -1338,7 +1371,7 @@ function joinGroup(name) {
   const id = 'g:' + keyOf(name);
   if (!convs[id]) {
     mkConv({ id, kind: 'g', name, topic: 'porch-v1/g/' + keyOf(name), node: gun.get('porch-v1-grp-' + keyOf(name)) });
-    ls.set('porch_groups', Object.values(convs).filter(c => c.kind === 'g').map(c => c.name));
+    ls.set('porch_groups', Object.values(convs).filter(c => c.kind === 'g' && !c.srv).map(c => c.name));
   }
   switchTo(id); return true;
 }
@@ -1586,8 +1619,8 @@ $('gm').onclick = () => gamingMode(!(document.fullscreenElement || document.body
 function switchTo(id) {
   cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'bot' ? '🤖 Porch Bot' : (cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name);
-  $('ctopic').textContent = cur.kind === 'bot' ? 'Games, tools & help · type /help' : (cur.kind === 'g' ? (TOPICS[keyOf(cur.name)] || '') : 'Direct message · end-to-end encrypted');
-  $('voiceCall').hidden = !(cur.kind==='f' && cur.mutual);
+  $('ctopic').textContent = cur.kind === 'bot' ? 'Games, tools & help · type /help' : (cur.kind === 'g' ? (cur.srv ? ((SRV[cur.srv] && SRV[cur.srv].desc) || '') : (TOPICS[keyOf(cur.name)] || '')) : 'Direct message · end-to-end encrypted');
+  $('voiceCall').hidden = !(cur.kind==='f');
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
 }
@@ -1595,11 +1628,11 @@ function switchTo(id) {
 let tabsSig = '', lastNavAt = 0;
 function profSig() { return Object.keys(profileCache).filter(k => k.indexOf('watching:') !== 0).map(k => Object.values(profileCache[k] || {}).map(v => String(v).length).join('.')).join(','); }
 function renderTabs() {
-  const sig = JSON.stringify(Object.values(convs).map(c => [c.id, c.kind, c.name, c.unread || 0, c === cur, !!c.mutual, c.kind === 'f' && members[c.pub] ? members[c.pub].st : ''])) + profSig();
+  const sig = srvView + '|' + JSON.stringify(visibleConvs().map(c => [c.id, c.kind, c.name, c.unread || 0, c === cur, !!c.mutual, c.kind === 'f' && members[c.pub] ? members[c.pub].st : ''])) + profSig();
   if (sig === tabsSig && $('chans').children.length) { renderMembers(); renderUser(); return; }   // nothing changed: keep the buttons you are pressing
   tabsSig = sig;
   const g = $('chans'), d = $('dms'); g.innerHTML = ''; d.innerHTML = '';
-  Object.values(convs).forEach(c => {
+  visibleConvs().forEach(c => {
     const b = h('button', 'ch' + (c === cur ? ' on' : ''));
     b.type = 'button';
     b.dataset.conversationId = c.id;
@@ -1612,7 +1645,7 @@ function renderTabs() {
     b.onclick = () => { if (Date.now() - lastNavAt < 500) return; switchTo(c.id); };
     (c.kind === 'g' ? g : d).appendChild(b);
   });
-  if (!d.children.length) d.appendChild(h('small', '', 'No DMs yet. Open Friends to start one.'));
+  if (!srvView && !d.children.length) d.appendChild(h('small', '', 'No DMs yet. Open Friends to start one.'));
   renderMembers(); renderUser();
 }
 ['chans', 'dms'].forEach(id => $(id).addEventListener('pointerdown', e => {
@@ -1945,9 +1978,9 @@ gun.on('auth', () => {
   ls.set('porch_login_failures', 0);
   ME = { alias: pendingAlias || user.is.alias || 'me', pub: user.is.pub, pair: user._.sea };
   porchTrackSoul('~' + ME.pub);
-  gun.get('porch-v1-voice-inbox').get(ME.pub).map().on(async call=>{if(!call||call.status!=='ringing'||call.to!==ME.pub||porchCallId||porchIncoming)return;porchIncoming=call;const box=$('voiceStatus');if(box)box.remove();const row=h('div','req');row.id='voiceStatus';row.appendChild(h('span','',(call.fromName||'A friend')+' is calling…'));const accept=h('button','y','Accept');accept.onclick=acceptVoiceCall;const decline=h('button','','Decline');decline.onclick=declineVoiceCall;row.append(accept,decline);$('reqs').prepend(row);});
   gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); if(!window.__profPub){ window.__profPub=1; setTimeout(()=>publishMyProfile(d),1500); } } });
   watchProfileMqtt(ME.pub);
+  listen(callInbox(ME.pub), onCallInbox);
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
   gun.get('porch').get('usernames').get(ME.alias.toLowerCase()).put({ alias: ME.alias, pub: ME.pub });
@@ -2329,6 +2362,443 @@ async function setChannelPinned(id,channelId,m,pinned){
   try{const body={serverId:id,channelId,cid:m.cid,t:m.t,ts:m.ts,replyTo:m.replyTo||'',pinned:!!pinned};const msg={...body,pub:m.pub,a:m.a,sig:await SEA.sign(body,ME.pair)};const topic='porch-v1/server/'+h53(id+':'+channelId);shout(topic,msg);shoutHistory(topic+'/m/'+m.cid,msg);await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));say(pinned?'Message pinned.':'Message unpinned.');}catch(e){say('Could not update the pin.');}
 }
 async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!confirm('Delete this channel message for everyone?'))return;const body={serverId:id,channelId,cid:m.cid,deleted:true,ts:Date.now()};try{const msg={...body,pub:ME.pub,a:ME.alias,sig:await SEA.sign(body,ME.pair)};const topic='porch-v1/server/'+h53(id+':'+channelId);shout(topic,msg);shoutHistory(topic+'/m/'+m.cid,msg);await new Promise((resolve,reject)=>channelNode(id,channelId).get(m.cid).put(msg,ack=>ack&&ack.err?reject(Error(ack.err)):resolve()));const key=id+':'+channelId;serverChatCache[key][m.cid]={cid:m.cid,pub:ME.pub,a:ME.alias,deleted:true,ts:body.ts};if(activeServer===id&&openServerChatId===key){const log=$('svchatlog');if(log){log.innerHTML='';Object.values(serverChatCache[key]).sort((a,b)=>a.ts-b.ts).forEach(x=>{const row=h('div','server-chat-msg');row.appendChild(h('b','',x.a));row.appendChild(h('p','deleted-note','Message deleted'));log.appendChild(row);});}}}catch(e){say('Could not delete that channel message.');}}
+
+
+// ================= Voice calls (WebRTC; the ringing and handshake travel over MQTT) =================
+const CALL_ICE = { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+], iceCandidatePoolSize: 2 };
+let call = null, ringIv = null; const declinedCalls = new Set();
+const callTop = id => 'porch-v1/call/' + id, callInbox = pub => 'porch-v1/callin/' + h53(pub);
+function cbtn(txt, title, fn, cls) { const b = h('button', 'cbtn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; }
+function callBox(mode, text) {
+  let b = $('callbox'); if (!mode || !call) { if (b) b.remove(); return; }
+  if (!b) { b = h('div', 'callbox'); b.id = 'callbox'; b.setAttribute('role', 'alert'); document.body.appendChild(b); }
+  b.innerHTML = ''; b.appendChild(avatar(call.name, '', call.peer));
+  const d = h('div', 'cinfo'); d.appendChild(h('b', '', call.name)); const st = h('small', '', text); st.id = 'callstat'; d.appendChild(st); b.appendChild(d);
+  const act = h('div', 'cact');
+  if (mode === 'in') { act.appendChild(cbtn('✔', 'Accept', acceptVoiceCall, 'ok')); act.appendChild(cbtn('✖', 'Decline', declineVoiceCall, 'bad')); }
+  else { const mu = cbtn(call.muted ? '🔇' : '🎙', 'Mute', () => { call.muted = !call.muted; if (call.stream) call.stream.getAudioTracks().forEach(t => t.enabled = !call.muted); mu.textContent = call.muted ? '🔇' : '🎙'; }); act.appendChild(mu); act.appendChild(cbtn('📵', 'Hang up', endVoiceCall, 'bad')); }
+  b.appendChild(act);
+}
+function ringStart() {
+  ringStop();
+  const beep = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, .28].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = 760; g.gain.value = .06; o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .18); }); } catch (e) {} try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} };
+  beep(); ringIv = setInterval(beep, 2200);
+}
+function ringStop() { clearInterval(ringIv); ringIv = null; try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} }
+function callCleanup() {
+  ringStop(); if (!call) return;
+  const c = call; call = null;
+  clearInterval(c.ringIv); clearTimeout(c.expire); clearTimeout(c.dc); clearInterval(c.tick);
+  try { c.stream && c.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { c.pc && c.pc.close(); } catch (e) {}
+  try { if (c.audio) { c.audio.srcObject = null; c.audio.remove(); } } catch (e) {}
+  handlers.delete(callTop(c.id)); mq.forEach(m => { try { m.unsubscribe(callTop(c.id)); } catch (e) {} });
+  const b = $('callbox'); if (b) b.remove();
+}
+function callError(e) {
+  const n = e && e.name;
+  say(n === 'NotAllowedError' || n === 'SecurityError' ? 'Microphone is blocked. Allow the microphone for this page in your browser settings, then try again.' : n === 'NotFoundError' ? 'No microphone was found on this device.' : 'Could not start the call. Check your connection and microphone, then try again.');
+  endVoiceCall();
+}
+async function callPrepare() {
+  call.pc = new RTCPeerConnection(CALL_ICE);
+  call.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+  call.stream.getTracks().forEach(t => call.pc.addTrack(t, call.stream));
+  const a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); document.body.appendChild(a); call.audio = a;
+  call.pc.ontrack = e => { a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+  const id = call.id;
+  call.pc.onicecandidate = e => { if (e.candidate) shout(callTop(id), { k: 'ice', from: ME.pub, c: e.candidate.toJSON() }); };
+  call.pc.onconnectionstatechange = () => {
+    const st = call && call.pc && call.pc.connectionState;
+    if (st === 'connected') callConnected();
+    else if (st === 'failed') { say('The call could not connect. Your network may be blocking voice calls.'); endVoiceCall(); }
+    else if (st === 'disconnected' && call) { clearTimeout(call.dc); call.dc = setTimeout(() => { if (call && call.pc && call.pc.connectionState !== 'connected') endVoiceCall(); }, 9000); }
+  };
+  listen(callTop(id), onCallMsg);
+}
+function callConnected() {
+  if (!call || call.t0) return; call.t0 = Date.now(); callBox('live', 'Connected 00:00');
+  call.tick = setInterval(() => { const s = Math.floor((Date.now() - call.t0) / 1000), el = $('callstat'); if (el) el.textContent = 'Connected ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+}
+async function flushIce() { if (!call || !call.pc || !call.pc.remoteDescription) return; const q = call.queued.splice(0); for (const c of q) { try { await call.pc.addIceCandidate(c); } catch (e) {} } }
+async function onCallMsg(d) {
+  if (!call || !d || d.from === ME.pub) return;
+  try {
+    if (d.k === 'answer' && call.role === 'caller' && call.pc && !call.pc.remoteDescription) { clearInterval(call.ringIv); callBox('live', 'Connecting…'); await call.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); await flushIce(); }
+    else if (d.k === 'ice' && d.c) { if (call.pc && call.pc.remoteDescription) { try { await call.pc.addIceCandidate(d.c); } catch (e) {} } else call.queued.push(d.c); }
+    else if (d.k === 'end') { say('Call ended.'); callCleanup(); }
+    else if (d.k === 'decline') { say(call.name + ' declined the call.'); callCleanup(); }
+    else if (d.k === 'busy') { say(call.name + ' is busy right now.'); callCleanup(); }
+  } catch (e) {}
+}
+async function startVoiceCall() {
+  if (!cur || cur.kind !== 'f' || !ME) return;
+  if (call) return say('You are already in a call.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) return say('Voice calls are not supported in this browser.');
+  const id = randomToken(10);
+  call = { id, peer: cur.pub, name: cur.name, role: 'caller', queued: [], muted: false };
+  callBox('out', 'Calling…');
+  try {
+    await callPrepare();
+    const offer = await call.pc.createOffer({ offerToReceiveAudio: true }); await call.pc.setLocalDescription(offer);
+    const sig = await SEA.sign({ id, to: cur.pub, ts: Date.now() }, ME.pair), peer = cur.pub;
+    const ring = { k: 'ring', id, from: ME.pub, name: ME.alias, sdp: offer.sdp, sig };
+    shout(callInbox(peer), ring);
+    let n = 0; call.ringIv = setInterval(() => { if (!call || call.id !== id) return clearInterval(call.ringIv); if (++n > 10) { say('No answer.'); endVoiceCall(); return; } shout(callInbox(peer), ring); }, 4000);
+  } catch (e) { callError(e); }
+}
+async function onCallInbox(d) {
+  if (!d || d.k !== 'ring' || !ME || d.from === ME.pub || !d.id || declinedCalls.has(d.id)) return;
+  if (call) { if (call.id !== d.id) shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
+  try { const b = await SEA.verify(d.sig, d.from); if (!b || b.id !== d.id || b.to !== ME.pub || Math.abs(Date.now() - b.ts) > 120000) return; } catch (e) { return; }
+  if (!convs['f:' + d.from]) return;                                   // only people you have a DM with can ring you
+  if (prefs.status === 'dnd') { shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
+  call = { id: d.id, peer: d.from, name: String(d.name || 'Friend').slice(0, 20), role: 'callee', offer: d.sdp, queued: [], muted: false };
+  listen(callTop(d.id), onCallMsg);
+  callBox('in', 'Incoming voice call…'); ringStart();
+  call.expire = setTimeout(() => { if (call && !call.pc) { say('Missed call from ' + call.name); declinedCalls.add(call.id); callCleanup(); } }, 45000);
+}
+async function acceptVoiceCall() {
+  if (!call || call.role !== 'callee' || call.pc) return;
+  ringStop(); clearTimeout(call.expire); callBox('live', 'Connecting…');
+  try {
+    await callPrepare();
+    await call.pc.setRemoteDescription({ type: 'offer', sdp: call.offer }); await flushIce();
+    const ans = await call.pc.createAnswer(); await call.pc.setLocalDescription(ans);
+    shout(callTop(call.id), { k: 'answer', from: ME.pub, sdp: ans.sdp });
+  } catch (e) { callError(e); }
+}
+function declineVoiceCall() { if (!call) return; declinedCalls.add(call.id); shout(callTop(call.id), { k: 'decline', from: ME.pub }); callCleanup(); }
+function endVoiceCall() { if (!call) return; declinedCalls.add(call.id); shout(callTop(call.id), { k: 'end', from: ME.pub }); callCleanup(); }
+
+// ================= Servers (Discord style) =================
+// Everything about a server is a signed message: the owner signs the server details, each member signs
+// their own "I joined", and bans are signed by the owner. Messages and the server list reach everybody
+// straight away over MQTT, with Gun as a backup.
+const SRV = {}, SRVMEM = {}, SRVBAN = {}, dirCache = {}, srvListening = new Set();
+let srvView = '';
+const SRV_TPL = { own: ['Create my own', '✨', ['general']], gaming: ['Gaming', '🎮', ['general', 'gaming', 'clips', 'looking-for-group', 'memes']], friends: ['Friends', '👫', ['general', 'memes', 'music', 'photos']], study: ['Study group', '📚', ['general', 'homework-help', 'resources', 'off-topic']], community: ['Community', '🌍', ['announcements', 'general', 'introductions', 'help']] };
+const SRV_CATS = ['Gaming', 'Friends', 'Study', 'Music', 'Art', 'Tech', 'Community', 'Other'];
+const sx = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sWait = ms => new Promise(r => setTimeout(r, ms));
+const srvTop = id => 'porch-v1/srv/' + id, srvKey = () => 'porch_srv3_' + (ME ? ME.pub : 'x');
+const visibleConvs = () => Object.values(convs).filter(c => !c.dead && (srvView ? c.srv === srvView : !c.srv));
+function clearRetained(topic) { mq.forEach(c => { if (c.connected) c.publish(topic, '', { retain: true }); }); }
+function srvSaveLocal() { ls.set(srvKey(), Object.values(SRV).filter(s => s._j)); }
+const slug = n => String(n).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+function srvIconEl(s, cls) {
+  const d = h('div', cls || 'server-icon');
+  if (s.icon && /^data:image\//.test(s.icon)) { const im = h('img'); im.src = s.icon; im.alt = ''; d.appendChild(im); }
+  else { d.textContent = (s.name || 'S').charAt(0).toUpperCase(); d.style.background = 'hsl(' + (parseInt(h53(s.name || ''), 36) % 360) + ' 55% 40%)'; d.style.color = '#fff'; }
+  return d;
+}
+function fitSquare(f, size) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size); const sc = Math.max(size / im.width, size / im.height), w = im.width * sc, hh = im.height * sc; x.drawImage(im, (size - w) / 2, (size - hh) / 2, w, hh); res(cv.toDataURL('image/jpeg', .82)); };
+    im.onerror = () => rej(new Error('Could not read that picture.')); im.src = u;
+  });
+}
+
+async function srvApply(rec) {
+  if (!rec || !rec.sig || !rec.o) return null;
+  let meta; try { meta = await SEA.verify(rec.sig, rec.o); } catch (e) { return null; }
+  if (!meta || typeof meta !== 'object' || meta.owner !== rec.o || !/^[a-z0-9]{8,40}$/.test(String(meta.id || ''))) return null;
+  if (String(meta.id).indexOf(h53(rec.o)) !== 0) return null;          // a server id is tied to its owner's key
+  const old = SRV[meta.id]; if (old && (old.ts || 0) >= (meta.ts || 0)) return old;
+  const s = Object.assign({}, old || {}, meta); SRV[meta.id] = s; return s;
+}
+async function srvPublish(s, extra) {
+  const meta = { id: s.id, name: s.name, icon: s.icon || '', desc: s.desc || '', cat: s.cat || '', vis: s.vis, owner: ME.pub, ownerName: ME.alias, created: s.created, channels: s.channels, ts: Date.now() };
+  if (extra) Object.assign(meta, extra);
+  const sig = await SEA.sign(meta, ME.pair), rec = { o: ME.pub, sig };
+  Object.assign(s, meta); SRV[s.id] = s; srvSaveLocal();
+  shout(srvTop(s.id), rec, true);
+  if (s.vis === 'public' && !meta.del) { shout('porch-v1/dir/' + s.id, rec, true); try { gun.get('porch-v3-dir').get(s.id).put(rec); } catch (e) {} }
+  else { clearRetained('porch-v1/dir/' + s.id); try { gun.get('porch-v3-dir').get(s.id).put(null); } catch (e) {} }
+  try { gun.get('porch-v3-servers').get(s.id).put(rec); } catch (e) {}
+}
+async function srvPublishMember(id, left) {
+  const sig = await SEA.sign({ sid: id, a: ME.alias, ts: Date.now(), left: !!left }, ME.pair);
+  shout('porch-v1/srvm/' + id + '/' + h53(ME.pub), { p: ME.pub, sig }, true);
+}
+async function srvOnMeta(id, rec) {
+  const s = await srvApply(rec); if (!s || s.id !== id) return;
+  if (s.del) { delete dirCache[id]; if (s._j) srvRemove(id, '“' + s.name + '” was deleted by its owner.'); return; }
+  if (s.vis === 'public') dirCache[id] = s; else delete dirCache[id];
+  if (s._j) { srvSetup(s); srvSaveLocal(); paintServers(); if (srvView === id) { srvHeader(); renderTabs(); } }
+  if ($('exlist') && typeof exploreRender === 'function') exploreRender();
+}
+async function srvOnMem(id, rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try {
+    const d = await SEA.verify(rec.sig, rec.p); if (!d || d.sid !== id) return;
+    const m = SRVMEM[id] || (SRVMEM[id] = {});
+    if (d.left) delete m[rec.p]; else m[rec.p] = { pub: rec.p, a: String(d.a || '').slice(0, 20), ts: d.ts };
+    if (srvView === id) renderMembers();
+  } catch (e) {}
+}
+async function srvOnBan(id, rec) {
+  if (!rec || !rec.sig || !rec.o) return;
+  try {
+    const d = await SEA.verify(rec.sig, rec.o); if (!d || d.sid !== id) return;
+    const s = SRV[id]; if (s && s.owner !== rec.o) return;           // only the owner can ban
+    const b = SRVBAN[id] || (SRVBAN[id] = new Set());
+    if (d.unban) b.delete(d.pub); else b.add(d.pub);
+    if (d.pub === ME.pub && !d.unban && SRV[id] && SRV[id]._j) srvRemove(id, 'You were removed from “' + SRV[id].name + '”.');
+    else if (srvView === id) renderMembers();
+  } catch (e) {}
+}
+function srvListenAll(id) {
+  if (srvListening.has(id)) return; srvListening.add(id);
+  listen(srvTop(id), rec => srvOnMeta(id, rec));
+  listenHistory('porch-v1/srvm/' + id + '/', rec => srvOnMem(id, rec));
+  listenHistory('porch-v1/srvb/' + id + '/', rec => srvOnBan(id, rec));
+  try { gun.get('porch-v3-servers').get(id).on(d => { if (d && d.sig && d.o) srvOnMeta(id, { o: d.o, sig: d.sig }); }); } catch (e) {}
+}
+function srvSetup(s) {
+  srvListenAll(s.id);
+  const want = new Set((s.channels || []).map(c => c.id));
+  (s.channels || []).forEach(ch => {
+    const id = 's:' + s.id + ':' + ch.id;
+    if (!convs[id]) mkConv({ id, kind: 'g', srv: s.id, chid: ch.id, name: ch.name, topic: 'porch-v1/g/s-' + s.id + '-' + ch.id, node: gun.get('porch-v1-grp-s-' + s.id + '-' + ch.id) });
+    else { convs[id].name = ch.name; convs[id].dead = false; }
+  });
+  Object.values(convs).filter(c => c.srv === s.id && !want.has(c.chid)).forEach(c => { delete convs[c.id]; });
+  if (cur && cur.srv === s.id && !convs[cur.id] && s.channels[0]) switchTo('s:' + s.id + ':' + s.channels[0].id);
+}
+function srvRemove(id, msg) {
+  Object.values(convs).filter(c => c.srv === id).forEach(c => { c.dead = true; delete convs[c.id]; });
+  const s = SRV[id]; if (s) s._j = false;
+  if (srvView === id) goHome();
+  srvSaveLocal(); paintServers(); renderTabs(); if (msg) say(msg);
+}
+
+// ---- looking and navigating
+function paintServers() {
+  const rail = $('serverRail'); if (!rail || !ME) return; rail.innerHTML = '';
+  Object.values(SRV).filter(s => s._j).forEach(s => {
+    const b = h('button', 'server-icon' + (srvView === s.id ? ' active' : '')); b.type = 'button';
+    const ic = srvIconEl(s, 'server-icon'); ic.className = ''; ic.style.cssText += ';width:100%;height:100%;display:grid;place-items:center;overflow:hidden;border-radius:inherit'; b.appendChild(ic);
+    const un = Object.values(convs).filter(c => c.srv === s.id).reduce((a, c) => a + (c.unread || 0), 0);
+    if (un) { const bd = h('span', 'badge', un > 99 ? '99+' : un); bd.style.cssText = 'position:absolute;right:-4px;bottom:-4px'; b.style.position = 'relative'; b.appendChild(bd); }
+    b.title = s.name; b.onclick = () => openServerView(s.id); rail.appendChild(b);
+  });
+}
+function srvHeader() { const b = document.querySelector('.shead b'); if (!b) return; if (srvView && SRV[srvView]) { b.textContent = SRV[srvView].name; b.classList.add('srvn'); } else { b.textContent = 'PORCH'; b.classList.remove('srvn'); } }
+function openServerView(id) {
+  const s = SRV[id]; if (!s || !s._j) return;
+  srvSetup(s); srvView = id; document.body.classList.add('srvmode'); srvHeader(); paintServers();
+  const first = convs['s:' + id + ':' + (s._last || '')] ? s._last : (s.channels[0] && s.channels[0].id);
+  if (first) switchTo('s:' + id + ':' + first);
+  $('addg').hidden = s.owner !== ME.pub; renderTabs(); renderMembers();
+  if (matchMedia('(max-width:1000px)').matches && !document.body.classList.contains('land')) document.body.classList.add('sideopen');
+}
+function goHome() {
+  srvView = ''; document.body.classList.remove('srvmode'); srvHeader(); $('addg').hidden = false; paintServers();
+  const t = convs['g:general'] ? 'g:general' : Object.keys(convs).find(k => !convs[k].srv); if (t) switchTo(t); else renderTabs();
+}
+function renderSrvMembers() {
+  const box = $('mem'), s = SRV[srvView]; box.innerHTML = ''; if (!s) return;
+  const mem = Object.assign({}, SRVMEM[srvView] || {}); if (!mem[s.owner]) mem[s.owner] = { pub: s.owner, a: s.ownerName };
+  mem[ME.pub] = mem[ME.pub] || { pub: ME.pub, a: ME.alias };
+  const ban = SRVBAN[srvView] || new Set();
+  const list = Object.values(mem).filter(m => !ban.has(m.pub)).map(m => Object.assign({}, m, { on: m.pub === ME.pub ? prefs.status !== 'invisible' : !!members[m.pub], st: m.pub === ME.pub ? prefs.status : members[m.pub] ? members[m.pub].st : '' }));
+  const row = m => { const r = h('button', 'mrow'), d = h('div'); d.appendChild(h('b', '', nameOf ? m.a + (m.pub === s.owner ? ' 👑' : '') + (m.pub === ME.pub ? ' (you)' : '') : m.a)); r.appendChild(avatar(m.a, m.on ? m.st : '', m.pub)); r.appendChild(d); r.onclick = () => showProfile(m.pub, m.a, m.pub === ME.pub); return r; };
+  const on = list.filter(x => x.on).sort((a, b) => a.a.localeCompare(b.a)), off = list.filter(x => !x.on).sort((a, b) => a.a.localeCompare(b.a));
+  box.appendChild(h('div', 'sec', 'Online — ' + on.length)); on.forEach(m => box.appendChild(row(m)));
+  box.appendChild(h('div', 'sec', 'Offline — ' + off.length)); off.forEach(m => { const r = row(m); r.style.opacity = .55; box.appendChild(r); });
+}
+
+// ---- joining and creating
+async function srvFetch(id) {
+  srvListenAll(id);
+  for (let i = 0; i < 20 && !SRV[id]; i++) await sWait(400);
+  if (!SRV[id]) throw new Error('Could not find that server yet. Check the code or link, and try again in a moment.');
+  await sWait(500); return SRV[id];
+}
+async function joinServer(id) {
+  id = String(id || '').trim().toLowerCase();
+  if (!/^[a-z0-9]{8,40}$/.test(id)) throw new Error('That does not look like a server code or invite link.');
+  const s = await srvFetch(id);
+  if (s.del) throw new Error('That server was deleted.');
+  if (SRVBAN[id] && SRVBAN[id].has(ME.pub)) throw new Error('You are banned from this server.');
+  s._j = true; srvSetup(s); srvSaveLocal(); await srvPublishMember(id); paintServers(); openServerView(id); return s;
+}
+function srvConfirmJoin(id) {
+  const b = serverModal('JOIN SERVER', '<p class="mut" id="cjs">Looking for the server…</p>');
+  srvFetch(String(id).toLowerCase()).then(s => {
+    if (!b.isConnected) return;
+    b.innerHTML = '<div class="mhd">JOIN SERVER <button class="x" id="svx2" type="button">✕</button></div><div class="sv-card" id="cjc"></div><p class="mut" id="cjn"></p><div class="row2"><button class="btn" id="cjy" type="button" style="background:var(--acc);color:#000;font-weight:800">Join server</button></div>';
+    const c = b.querySelector('#cjc'); c.appendChild(srvIconEl(s)); const i = h('div', 'sv-info'); i.appendChild(h('b', '', s.name)); i.appendChild(h('small', '', s.desc || ('Owned by ' + s.ownerName))); c.appendChild(i);
+    b.querySelector('#svx2').onclick = () => $('modal').hidden = true;
+    if (s._j) { b.querySelector('#cjy').textContent = 'Open server'; }
+    b.querySelector('#cjy').onclick = async () => { try { await joinServer(s.id); $('modal').hidden = true; } catch (e) { b.querySelector('#cjn').textContent = e.message; } };
+  }).catch(e => { const p = b.querySelector('#cjs'); if (p) p.textContent = e.message; });
+}
+async function redeemInvite(raw) {
+  raw = String(raw || '').trim();
+  if (/invite=/.test(raw)) return say('That is an invite from the old server system. Ask the owner to create the server again and send a new link.');
+  const m = /(?:join=)?([A-Za-z0-9]{8,40})\s*$/.exec(raw); if (!m) return say('Paste a Porch invite link or server code.');
+  srvConfirmJoin(m[1]);
+}
+function createServerUI() {
+  const b = serverModal('CREATE SERVER', `<p class="mut">Pick a template. You can change channels later.</p><div class="tpls" id="ctp"></div>
+    <label>Server name<input id="csn" maxlength="32" placeholder="My server" autocomplete="off"></label>
+    <label>Description <input id="csd" maxlength="120" placeholder="What is this server about?" autocomplete="off"></label>
+    <div class="two"><label>Category<select id="csc">${SRV_CATS.map(c => '<option>' + c + '</option>').join('')}</select></label><label>Who can find it<select id="csv"><option value="private">Private (invite only)</option><option value="public">Public (shows in Explore)</option></select></label></div>
+    <label>Server picture<input id="csi" type="file" accept="image/*"></label><p class="err" id="cse"></p>
+    <div class="row2"><button class="btn" id="csgo" type="button" style="background:var(--acc);color:#000;font-weight:800">Create server</button><button class="btn" id="csex" type="button">Explore servers instead</button></div>`);
+  let tpl = 'own', icon = '';
+  const tp = b.querySelector('#ctp');
+  Object.entries(SRV_TPL).forEach(([k, v]) => { const x = h('button', k === tpl ? 'on' : '', v[1] + ' ' + v[0]); x.type = 'button'; x.onclick = () => { tpl = k; tp.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); }; tp.appendChild(x); });
+  b.querySelector('#csi').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { icon = await fitSquare(f, 128); } catch (x) { b.querySelector('#cse').textContent = x.message; } };
+  b.querySelector('#csex').onclick = () => openServerHub();
+  b.querySelector('#csgo').onclick = async () => {
+    const name = b.querySelector('#csn').value.trim(), err = b.querySelector('#cse');
+    if (name.length < 2) { err.textContent = 'Server name must be at least 2 characters.'; return; }
+    const btn = b.querySelector('#csgo'); btn.disabled = true; btn.textContent = 'Creating…';
+    try {
+      const id = h53(ME.pub) + randomToken(6), used = new Set();
+      const channels = SRV_TPL[tpl][2].map(n => { let c = slug(n) || 'general', k = c, i = 2; while (used.has(k)) k = c + '-' + i++; used.add(k); return { id: k, name: k }; });
+      const s = { id, name, icon, desc: b.querySelector('#csd').value.trim(), cat: b.querySelector('#csc').value, vis: b.querySelector('#csv').value, created: Date.now(), channels, _j: true };
+      SRV[id] = s; await srvPublish(s); await srvPublishMember(id); srvSetup(s); paintServers(); $('modal').hidden = true; openServerView(id);
+      say('Server created. Tap the server name to invite people.');
+    } catch (e) { err.textContent = 'Could not create the server. Check your connection and try again.'; btn.disabled = false; btn.textContent = 'Create server'; }
+  };
+}
+
+// ---- explore and search
+let exploreRender = null;
+function openServerHub() {
+  const b = serverModal('EXPLORE SERVERS', `<input id="exq" placeholder="Search servers by name, topic or owner…" autocomplete="off" style="margin-top:0"><div class="cats" id="excats"></div><div class="sv-grid" id="exlist"></div><p class="mut" id="exst"></p>
+    <div class="exjoin"><input id="exj" placeholder="Paste an invite link or server code" autocomplete="off"><button id="exjb" type="button">Join</button></div><div class="row2" style="margin-top:10px"><button class="btn" id="excr" type="button">＋ Create a server</button></div>`);
+  let cat = 'All'; const q = b.querySelector('#exq'), list = b.querySelector('#exlist');
+  const cats = b.querySelector('#excats');
+  ['All'].concat(SRV_CATS).forEach(c => { const x = h('button', c === cat ? 'on' : '', c); x.type = 'button'; x.onclick = () => { cat = c; cats.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); exploreRender(); }; cats.appendChild(x); });
+  exploreRender = () => {
+    if (!list.isConnected) { exploreRender = null; return; }
+    const t = q.value.trim().toLowerCase();
+    const rows = Object.values(dirCache).filter(s => s && s.vis === 'public' && !s.del && (cat === 'All' || s.cat === cat) && (!t || [s.name, s.desc, s.ownerName, s.cat].join(' ').toLowerCase().indexOf(t) >= 0)).sort((a, c) => (c.created || 0) - (a.created || 0));
+    list.innerHTML = '';
+    rows.forEach(s => {
+      const c = h('div', 'sv-card'); c.appendChild(srvIconEl(s)); const i = h('div', 'sv-info'); i.appendChild(h('b', '', s.name)); i.appendChild(h('small', '', s.desc || 'No description yet.')); i.appendChild(h('small', '', '👑 ' + s.ownerName + ' · ' + (s.channels || []).length + ' channels' + (s.cat ? ' · ' + s.cat : ''))); c.appendChild(i);
+      const j = h('button', 'jbtn' + (s._j ? ' sec2' : ''), s._j ? 'Open' : 'Join'); j.type = 'button';
+      j.onclick = async () => { if (s._j) { $('modal').hidden = true; openServerView(s.id); return; } j.disabled = true; j.textContent = 'Joining…'; try { await joinServer(s.id); $('modal').hidden = true; } catch (e) { j.disabled = false; j.textContent = 'Join'; b.querySelector('#exst').textContent = e.message; } };
+      c.appendChild(j); list.appendChild(c);
+    });
+    b.querySelector('#exst').textContent = rows.length ? rows.length + ' public server' + (rows.length === 1 ? '' : 's') + (t ? ' match “' + q.value.trim() + '”' : '') : (t ? 'No servers match that search.' : (net > 0 || mqUp > 0 ? 'No public servers yet. Be the first: create one!' : 'Connecting to the network…'));
+  };
+  q.oninput = () => exploreRender();
+  b.querySelector('#exjb').onclick = () => { const v = b.querySelector('#exj').value; if (v.trim()) redeemInvite(v); };
+  b.querySelector('#exj').onkeydown = e => { if (e.key === 'Enter') b.querySelector('#exjb').click(); };
+  b.querySelector('#excr').onclick = () => createServerUI();
+  exploreRender(); const iv = setInterval(() => { if (!exploreRender) return clearInterval(iv); exploreRender(); }, 2500);
+}
+
+// ---- server menu, invites, settings
+function srvLink(id) { return location.href.split('#')[0] + '#join=' + id; }
+function srvMenu() {
+  const s = SRV[srvView]; if (!s) return; const own = s.owner === ME.pub;
+  const b = serverModal(sx(s.name).toUpperCase(), '<p class="mut" id="smd"></p><div class="sv-menu" id="smm"></div>');
+  b.querySelector('#smd').textContent = (s.desc || 'No description yet.') + '  ·  ' + (s.vis === 'public' ? '🌐 Public' : '🔒 Private');
+  const m = b.querySelector('#smm'), add = (t, fn, cls) => { const x = h('button', cls || '', t); x.type = 'button'; x.onclick = fn; m.appendChild(x); };
+  add('👥 Invite people', () => srvInvite(s.id));
+  if (own) { add('➕ Create channel', () => srvAddChannel()); add('⚙️ Server settings', () => srvSettings(s.id)); }
+  add('🏠 Back to Home', () => { $('modal').hidden = true; goHome(); });
+  if (!own) add('🚪 Leave server', () => { srvLeave(s.id); }, 'bad');
+}
+async function srvLeave(id) {
+  const s = SRV[id]; if (!s) return; try { await srvPublishMember(id, true); } catch (e) {}
+  srvRemove(id, 'You left “' + s.name + '”.'); $('modal').hidden = true;
+}
+function srvInvite(id) {
+  const s = SRV[id]; if (!s) return;
+  const b = serverModal('INVITE TO ' + sx(s.name).toUpperCase(), `<p class="mut">Share this link or code. Anyone who has it can join.</p><label>Invite link<input id="ivl" readonly></label><label>Server code<input id="ivc" readonly></label><div class="row2"><button class="btn" id="ivcp" type="button">Copy link</button></div><h4>Invite a friend</h4><div id="ivf"></div>`);
+  b.querySelector('#ivl').value = srvLink(id); b.querySelector('#ivc').value = id;
+  b.querySelector('#ivcp').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(srvLink(id)).then(() => say('Invite link copied!')).catch(() => say('Copy failed. Select the link and copy it.')); };
+  const box = b.querySelector('#ivf'), fr = Object.values(convs).filter(c => c.kind === 'f' && !c.dead);
+  if (!fr.length) box.appendChild(h('p', 'mut', 'Add friends first, then invite them here.'));
+  fr.forEach(c => { const r = h('div', 'sv-row'); r.appendChild(h('span', '', c.name)); const x = h('button', '', 'Invite'); x.type = 'button'; x.onclick = () => { shout('porch-v1/sinv/' + h53(c.pub), { sid: id, from: ME.pub, name: ME.alias, sname: s.name }); x.textContent = 'Sent ✓'; x.disabled = true; }; r.appendChild(x); box.appendChild(r); });
+}
+function onSrvInvite(d) {
+  if (!d || !d.sid || d.from === ME.pub || !/^[a-z0-9]{8,40}$/.test(String(d.sid))) return;
+  if (SRV[d.sid] && SRV[d.sid]._j) return;
+  const box = $('reqs'), id = 'inv-' + d.sid; if ($(id)) return;
+  const r = h('div', 'req'); r.id = id; r.appendChild(h('span', '', String(d.name || 'Someone').slice(0, 20) + ' invited you to “' + String(d.sname || 'a server').slice(0, 32) + '”'));
+  const y = h('button', 'y', 'View'); y.onclick = () => { r.remove(); srvConfirmJoin(d.sid); }; const n = h('button', '', 'Ignore'); n.onclick = () => r.remove();
+  r.appendChild(y); r.appendChild(n); box.prepend(r);
+}
+function srvAddChannel() {
+  const s = SRV[srvView]; if (!s || s.owner !== ME.pub) return;
+  const b = serverModal('NEW CHANNEL', '<label>Channel name<input id="ncn" maxlength="24" placeholder="new-channel" autocomplete="off"></label><p class="err" id="nce"></p><div class="row2"><button class="btn" id="ncg" type="button" style="background:var(--acc);color:#000;font-weight:800">Create channel</button></div>');
+  const go = async () => {
+    const n = slug(b.querySelector('#ncn').value), err = b.querySelector('#nce');
+    if (!n) { err.textContent = 'Use letters, numbers or hyphens.'; return; }
+    if (s.channels.some(c => c.id === n)) { err.textContent = 'That channel already exists.'; return; }
+    s.channels.push({ id: n, name: n }); await srvPublish(s); srvSetup(s); $('modal').hidden = true; switchTo('s:' + s.id + ':' + n);
+  };
+  b.querySelector('#ncg').onclick = go; b.querySelector('#ncn').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function srvSettings(id) {
+  const s = SRV[id]; if (!s || s.owner !== ME.pub) return;
+  const b = serverModal('SERVER SETTINGS', `<label>Name<input id="sn" maxlength="32"></label><label>Description<input id="sd" maxlength="120"></label>
+    <div class="two"><label>Category<select id="sc">${SRV_CATS.map(c => '<option>' + c + '</option>').join('')}</select></label><label>Who can find it<select id="sv"><option value="private">Private</option><option value="public">Public</option></select></label></div>
+    <div class="row2"><button class="btn" id="spic" type="button">Change picture</button><button class="btn" id="spix" type="button">Remove picture</button></div>
+    <h4>Channels</h4><div id="sch"></div><h4>Members</h4><div id="smem"></div><p class="err" id="sse"></p>
+    <div class="row2"><button class="btn" id="ssave" type="button" style="background:var(--acc);color:#000;font-weight:800">Save changes</button><button class="btn danger" id="sdel" type="button">Delete server</button></div>`);
+  const q = i => b.querySelector(i), work = { name: s.name, desc: s.desc || '', cat: s.cat || 'Other', vis: s.vis, icon: s.icon || '', channels: s.channels.map(c => Object.assign({}, c)) };
+  q('#sn').value = work.name; q('#sd').value = work.desc; q('#sc').value = work.cat; q('#sv').value = work.vis;
+  const pf = h('input'); pf.type = 'file'; pf.accept = 'image/*'; pf.hidden = true; b.appendChild(pf);
+  q('#spic').onclick = () => { pf.value = ''; pf.click(); }; pf.onchange = async () => { if (pf.files[0]) try { work.icon = await fitSquare(pf.files[0], 128); q('#sse').textContent = 'Picture ready. Press Save changes.'; } catch (e) { q('#sse').textContent = e.message; } };
+  q('#spix').onclick = () => { work.icon = ''; q('#sse').textContent = 'Picture removed. Press Save changes.'; };
+  const drawCh = () => {
+    const box = q('#sch'); box.innerHTML = '';
+    work.channels.forEach((c, i) => {
+      const r = h('div', 'sv-row'), inp = h('input'); inp.value = c.name; inp.maxLength = 24; inp.style.margin = 0; inp.onchange = () => { const n = slug(inp.value); if (n) c.name = n; inp.value = c.name; };
+      r.appendChild(h('span', '', '#')); r.appendChild(inp);
+      if (work.channels.length > 1) { const d = h('button', 'bad', '✕'); d.type = 'button'; d.title = 'Delete channel'; d.onclick = () => { work.channels.splice(i, 1); drawCh(); }; r.appendChild(d); }
+      box.appendChild(r);
+    });
+  };
+  drawCh();
+  const drawMem = () => {
+    const box = q('#smem'); box.innerHTML = ''; const ban = SRVBAN[id] || new Set();
+    const list = Object.values(SRVMEM[id] || {}).filter(m => m.pub !== ME.pub && !ban.has(m.pub));
+    if (!list.length) box.appendChild(h('p', 'mut', 'No other members yet.'));
+    list.forEach(m => { const r = h('div', 'sv-row'); r.appendChild(h('span', '', m.a)); const k = h('button', 'bad', 'Remove'); k.type = 'button'; k.onclick = async () => { const sig = await SEA.sign({ sid: id, pub: m.pub, ts: Date.now() }, ME.pair); shout('porch-v1/srvb/' + id + '/' + h53(m.pub), { o: ME.pub, sig }, true); (SRVBAN[id] || (SRVBAN[id] = new Set())).add(m.pub); drawMem(); renderMembers(); }; r.appendChild(k); box.appendChild(r); });
+    const bl = [...ban]; if (bl.length) { box.appendChild(h('h4', '', 'Removed')); bl.forEach(p => { const r = h('div', 'sv-row'); r.appendChild(h('span', '', nameOf(p, 'User'))); const u = h('button', '', 'Allow back'); u.type = 'button'; u.onclick = async () => { const sig = await SEA.sign({ sid: id, pub: p, ts: Date.now(), unban: true }, ME.pair); shout('porch-v1/srvb/' + id + '/' + h53(p), { o: ME.pub, sig }, true); ban.delete(p); drawMem(); }; r.appendChild(u); box.appendChild(r); }); }
+  };
+  drawMem();
+  q('#ssave').onclick = async () => {
+    const name = q('#sn').value.trim(); if (name.length < 2) { q('#sse').textContent = 'Server name must be at least 2 characters.'; return; }
+    const ids = new Set(); work.channels.forEach(c => { let k = c.id, n = 2; while (ids.has(k)) k = c.id + '-' + n++; c.id = k; ids.add(k); if (!c.name) c.name = k; });
+    Object.assign(s, { name, desc: q('#sd').value.trim(), cat: q('#sc').value, vis: q('#sv').value, icon: work.icon, channels: work.channels });
+    q('#ssave').disabled = true; q('#ssave').textContent = 'Saving…';
+    await srvPublish(s); srvSetup(s); srvHeader(); paintServers(); renderTabs(); $('modal').hidden = true; say('Server updated ✓');
+  };
+  let armed = false;
+  q('#sdel').onclick = async () => { if (!armed) { armed = true; q('#sdel').textContent = 'Tap again to delete for everyone'; setTimeout(() => { armed = false; q('#sdel').textContent = 'Delete server'; }, 3500); return; } await srvPublish(s, { del: true }); srvRemove(id, 'Server deleted.'); $('modal').hidden = true; };
+}
+
+// ---- start-up: bring back your servers, listen for the public list and invites
+function loadMyServers() {
+  if (!ME) return;
+  const saved = ls.get(srvKey(), []);
+  (Array.isArray(saved) ? saved : []).forEach(m => { if (m && m.id && m.owner) { SRV[m.id] = Object.assign({}, m, { _j: true }); srvSetup(SRV[m.id]); } });
+  paintServers();
+  listenHistory('porch-v1/dir/', async rec => { const s = await srvApply(rec); if (s && !s.del && s.vis === 'public') { dirCache[s.id] = s; if (exploreRender) exploreRender(); } });
+  try { gun.get('porch-v3-dir').map().on(d => { if (d && d.sig && d.o) srvApply(d).then(s => { if (s && !s.del && s.vis === 'public') { dirCache[s.id] = s; if (exploreRender) exploreRender(); } }); }); } catch (e) {}
+  listen('porch-v1/sinv/' + h53(ME.pub), onSrvInvite);
+  const mine = Object.values(SRV).filter(s => s._j && s.owner === ME.pub);
+  setTimeout(() => mine.forEach(s => srvPublish(s).catch(() => {})), 4000);          // keep my servers listed
+  const m = /join=([A-Za-z0-9]{8,40})/.exec(location.hash); if (m) setTimeout(() => srvConfirmJoin(m[1]), 1800);
+}
+document.querySelector('.logo').onclick = () => { if (srvView) goHome(); };
+document.querySelector('.shead').addEventListener('click', e => { if (srvView && e.target.closest('b')) srvMenu(); });
 
 $('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
 $('serverAddMobile').onclick=createServerUI;
