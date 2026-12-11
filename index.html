@@ -1,4 +1,6 @@
 <title>Porch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a259ff'/%3E%3Cstop offset='1' stop-color='%2300e5ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='32,3 58,18 58,46 32,61 6,46 6,18' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-family='Arial Black,Arial' font-weight='900' font-size='34' text-anchor='middle' fill='%2307040c'%3EP%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0714"><meta name="application-name" content="Porch"><meta name="apple-mobile-web-app-title" content="Porch">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Porch client prototype. Shared relay features are best-effort; use a trusted backend for production security. -->
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Press+Start+2P&family=VT323&family=Playfair+Display:wght@500;700&family=Cinzel:wght@500;700&family=Nunito:wght@600;800&family=Caveat:wght@500;700&family=Comic+Neue:wght@400;700&family=Space+Mono:wght@400;700&family=Silkscreen:wght@400;700&family=Special+Elite&family=Lobster&family=Orbitron:wght@500;700&family=Fredoka:wght@500;700&family=Pirata+One&family=Bangers&display=swap" rel="stylesheet">
@@ -849,7 +851,7 @@ function watchProfileMqtt(pub) {
     } catch (e) {}
   }));
 }
-function onUp() { if (ME && profileCache[ME.pub] && typeof profileCache[ME.pub] === 'object' && Date.now() - lastProfPub > 20000) publishMyProfile(profileCache[ME.pub]); }
+function onUp() { if (ME && profileCache[ME.pub] && typeof profileCache[ME.pub] === 'object' && Date.now() - lastProfPub > 20000) publishMyProfile(profileCache[ME.pub]); if (ME && typeof frOnUp === 'function') frOnUp(); }
 
 function avatar(name, st, pub) {
   const w = h('div', 'dotw'), a = h('div', 'av', (name || '?').charAt(0).toUpperCase());
@@ -913,6 +915,7 @@ function renderMembers() {
   const box = $('mem');
   if (!ME) { box.innerHTML = ''; return; }
   if (srvView) { renderSrvMembers(); return; }
+  renderAllMembers(); return;
   const sig = JSON.stringify([ME.pub, prefs.status, prefs.about, Object.entries(members).map(([k, m]) => [k, m.st, m.a, m.ab]), Object.values(convs).filter(c => c.kind === 'f').map(c => [c.pub, c.name, !!c.mutual])]) + profSig();
   if (box.dataset.sig === sig && box.children.length) return;
   box.dataset.sig = sig; box.innerHTML = '';
@@ -1348,21 +1351,22 @@ async function ingest(c, m) {
     if (have) { have.pending = false; have.failed = false; if (data.ts) have.ts = data.ts; if (typeof data.t==='string') have.t = data.t; if(data.img)have.img=data.img; if(data.vm)have.vm=data.vm; if(data.am)have.am=data.am; }
     else {
       const mine = m.pub === ME.pub;
-      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), pub: m.pub, img: data.img, vm: data.vm, am: data.am, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
+      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), w: data.w, pub: m.pub, img: data.img, vm: data.vm, am: data.am, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
       if (item.cid) c.cids.set(item.cid, item);
       c.list.push(item);
+      if (item.ts > (c.maxts || 0) && item.ts < Date.now() + 864e5) c.maxts = item.ts;
       if (!mine && item.ts > c.joined) {
         if (c !== cur) c.unread++;
-        if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) ping();
+        if ((c !== cur || document.hidden) && (c.kind === 'f' || mentions(item.t))) { ping(); notify(c.kind === 'f' ? c.name : '#' + c.name, item.t || 'New message'); }
       }
     }
     if(data.am){const [audioMid,audioCount]=String(data.am).split('|');loadAudioChunks(c,audioMid,Number(audioCount));}
-    renderTabs(); if (c === cur) { clearTimeout(drawTimer); drawTimer = setTimeout(draw, 80); }
+    persistConv(c); renderTabs(); if (c === cur) { clearTimeout(drawTimer); drawTimer = setTimeout(draw, 80); }
   } catch (e) {}
 }
 function mkConv(c) {
-  Object.assign(c, { list: [], cids: new Map(), unread: 0, joined: Date.now(), vparts: {}, vdone: {}, adone: {} });
-  convs[c.id] = c; subscribe(c); return c;
+  Object.assign(c, { list: [], cids: new Map(), unread: 0, joined: Date.now(), vparts: {}, vdone: {}, adone: {}, maxts: 0 });
+  convs[c.id] = c; restoreConv(c); subscribe(c); return c;
 }
 
 function joinGroup(name) {
@@ -1424,6 +1428,8 @@ function dmCacheGet() { try { return JSON.parse(localStorage.getItem(dmStore()))
 function dmCacheSet(pub, a, ep) { try { const c = dmCacheGet(); c[pub] = { a, ep }; localStorage.setItem(dmStore(), JSON.stringify(c)); } catch (e) {} }
 const onceT = (node, ms) => new Promise(res => { let d = false; const t = setTimeout(() => { if (!d) { d = true; res(null); } }, ms); node.once(v => { if (d) return; d = true; clearTimeout(t); res(v === undefined ? null : v); }); });
 async function fetchEpub(pub) {
+  if (typeof epCache !== 'undefined' && epCache[pub]) return epCache[pub];
+  if (typeof acctDir !== 'undefined' && acctDir[pub] && acctDir[pub].ep) return acctDir[pub].ep;
   const c = dmCacheGet()[pub]; if (c && c.ep) return c.ep;
   for (let i = 0; i < 3; i++) { const e = await onceT(gun.get('~' + pub).get('epub'), 4000); if (e) return e; }
   return null;
@@ -1504,7 +1510,7 @@ async function addFriend(name) {
   name = name.trim().replace(/^@/, '');
   if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) throw new Error('Usernames are 3 to 20 letters, numbers or underscores.');
   if (name.toLowerCase() === ME.alias.toLowerCase()) throw new Error('That is you!');
-  const pub = await findUser(name);
+  const pub = acctFind(name) || await findUser(name);
   if (!pub) throw new Error('Could not find "' + name + '". Check the spelling, or try again in a moment.');
   if (pub === ME.pub) throw new Error('That is you!');
   return await sendFriendRequest(pub, name);
@@ -1592,12 +1598,12 @@ function drawHub(force) {
     inc.forEach(k => {
       const r = frow(k, reqs[k], 'Incoming friend request', '');
       r.act.appendChild(fbtn('✓', 'Accept', () => acceptFriendRequest(k, reqs[k]).then(() => drawHub(true)).catch(e => say(e.message))));
-      r.act.appendChild(fbtn('✕', 'Ignore', () => { gun.get('porch-v1-requests').get(ME.pub).get(k).put(null); gun.get('porch-v1-inbox-' + ME.pub).get(k).put(null); delete reqs[k]; renderReqs(); drawHub(true); }, 'bad'));
+      r.act.appendChild(fbtn('✕', 'Ignore', () => { declineFriendRequest(k); drawHub(true); }, 'bad'));
       box.appendChild(r);
     });
     out.forEach(k => {
       const r = frow(k, outgoing[k].a || 'Friend', 'Outgoing friend request', '');
-      r.act.appendChild(fbtn('✕', 'Cancel request', () => { gun.get('porch-v1-requests').get(k).get(ME.pub).put(null); delete outgoing[k]; saveOut(); drawHub(true); }, 'bad'));
+      r.act.appendChild(fbtn('✕', 'Cancel request', () => { cancelFriendRequest(k); drawHub(true); }, 'bad'));
       box.appendChild(r);
     });
   }
@@ -1628,6 +1634,7 @@ function switchTo(id) {
 let tabsSig = '', lastNavAt = 0;
 function profSig() { return Object.keys(profileCache).filter(k => k.indexOf('watching:') !== 0).map(k => Object.values(profileCache[k] || {}).map(v => String(v).length).join('.')).join(','); }
 function renderTabs() {
+  updateTitle();
   const sig = srvView + '|' + JSON.stringify(visibleConvs().map(c => [c.id, c.kind, c.name, c.unread || 0, c === cur, !!c.mutual, c.kind === 'f' && members[c.pub] ? members[c.pub].st : ''])) + profSig();
   if (sig === tabsSig && $('chans').children.length) { renderMembers(); renderUser(); return; }   // nothing changed: keep the buttons you are pressing
   tabsSig = sig;
@@ -1637,7 +1644,7 @@ function renderTabs() {
     b.type = 'button';
     b.dataset.conversationId = c.id;
     b.setAttribute('aria-label', c.kind === 'bot' ? 'Open Porch Bot' : (c.kind === 'g' ? 'Open ' + c.name + ' channel' : 'Open DM with ' + c.name));
-    if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name)); }
+    if (c.kind === 'f') { const m = members[c.pub]; b.appendChild(avatar(c.name, m ? m.st : '')); b.firstChild.firstChild.classList.add('sm'); b.appendChild(h('span', 'nm', c.name + (typeof FR !== 'undefined' ? (FR.out[c.pub] ? '  · pending' : FR.inc[c.pub] ? '  · request' : '') : ''))); }
     else if(c.kind==='bot'){b.appendChild(h('span','hash','🤖'));b.appendChild(h('span','nm','Porch Bot'));}
     else { b.appendChild(h('span', 'hash', '#')); b.appendChild(h('span', 'nm', c.name.toLowerCase())); }
     if (c.unread) b.appendChild(h('span', 'badge', c.unread));
@@ -1666,10 +1673,12 @@ $('ff').onsubmit = async e => {
   btn.disabled = false; btn.textContent = 'Add friend';
 };
 
-function draw() {
+let drawQueued = false;
+function draw() { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; drawNow(); }); }
+function drawNow() {
   if (!cur) return;
   cur.list.sort((a, b) => a.ts - b.ts || String(a.cid).localeCompare(String(b.cid)));
-  const box = $('msgs'); box.innerHTML = '';
+  const box = $('msgs'); const stick = box.dataset.cid !== cur.id || box.scrollHeight - box.scrollTop - box.clientHeight < 90, keep = box.scrollTop; box.dataset.cid = cur.id; box.innerHTML = '';
   const shown = cur.list.slice(-200);
   if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'bot' ? 'Porch Bot is ready. Type /help to get started.' : (cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
     : 'This is the beginning of your direct message history with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' You are not friends yet. Tap their name and choose Add friend.'))));
@@ -1680,8 +1689,8 @@ function draw() {
     const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a);
     if(m.pub!=='porch-bot')nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
-    hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not sent… ' : 'sending… ') : (m.sending ? 'sent · saving… ' : (m.failed ? 'history not saved · ' : ''))) + new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
-    if (mine && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; del.onclick=()=>deleteChatMessage(cur,m); hd.appendChild(del); }
+    hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not sent… ' : 'sending… ') : (m.sending ? 'sent · saving… ' : (m.failed ? 'history not saved · ' : ''))) + new Date(m.w || m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+    if (mine && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; let armedDel=false; del.onclick=()=>{ if(!armedDel){ armedDel=true; del.textContent='Sure?'; setTimeout(()=>{armedDel=false; del.textContent='Delete';},2500); return; } deleteChatMessage(cur,m); }; hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
     else if (m.t) b.appendChild(h('p', '', m.t));
@@ -1699,7 +1708,7 @@ function draw() {
     if(cur.kind!=='bot' && !m.deleted && !m.pending){ const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
     r.appendChild(b); box.appendChild(r);
   });
-  box.scrollTop = box.scrollHeight;
+  box.scrollTop = stick ? box.scrollHeight : keep;
 }
 
 
@@ -1728,7 +1737,7 @@ function watchChatReactions(c,cid,box){
 }
 
 async function deleteChatMessage(c,m){
-  if(!c||!m||m.pub!==ME.pub||!confirm('Delete this message for everyone?'))return;
+  if(!c||!m||m.pub!==ME.pub)return;
   const body={deleted:true,cid:m.cid,ts:Date.now()};
   try{
     const msg={pub:ME.pub,a:ME.alias,cid:m.cid,sig:await SEA.sign(body,ME.pair)};
@@ -1759,12 +1768,13 @@ $('send').onsubmit = async e => {
   const c = cur;
   if(c.kind==='bot'){sendToPorchBot(c,t);return;}
   const cid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)), a = pend; pend = null; showPrev();
-  const body = { t, ts: now };
+  const ts = Math.max(now, (c.maxts || 0) + 1); c.maxts = ts;      // always after what you have already seen, even if clocks differ
+  const body = { t, ts, w: now };
   if (a && a.img) body.img = a.img;
   if (a && a.video) { const n = Math.ceil(a.video.length / 60000); body.vm = cid + '|' + n; c.vdone[cid] = a.video; }
   if (a && a.audio) body.am = cid + '|' + Math.ceil(a.audio.length / 60000);
-  const item = { cid, t, ts: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm, am: body.am };
-  c.cids.set(cid, item); c.list.push(item); draw();
+  const item = { cid, t, ts, w: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm, am: body.am };
+  c.cids.set(cid, item); c.list.push(item); draw(); persistConv(c);
   try {
     let msg;
     if (c.kind === 'g') {
@@ -1981,6 +1991,8 @@ gun.on('auth', () => {
   gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); if(!window.__profPub){ window.__profPub=1; setTimeout(()=>publishMyProfile(d),1500); } } });
   watchProfileMqtt(ME.pub);
   listen(callInbox(ME.pub), onCallInbox);
+  frInit(); acctInit(); setIcons();
+  document.addEventListener('click', () => { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }, { once: true });
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
   gun.get('porch').get('usernames').get(ME.alias.toLowerCase()).put({ alias: ME.alias, pub: ME.pub });
@@ -2454,11 +2466,14 @@ async function onCallInbox(d) {
   if (!d || d.k !== 'ring' || !ME || d.from === ME.pub || !d.id || declinedCalls.has(d.id)) return;
   if (call) { if (call.id !== d.id) shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
   try { const b = await SEA.verify(d.sig, d.from); if (!b || b.id !== d.id || b.to !== ME.pub || Math.abs(Date.now() - b.ts) > 120000) return; } catch (e) { return; }
-  if (!convs['f:' + d.from]) return;                                   // only people you have a DM with can ring you
+  if (!convs['f:' + d.from]) {                                          // only friends, requests and DMs can ring you
+    if (FR.friends[d.from] || FR.inc[d.from] || FR.out[d.from]) await openFriend(d.from, nameOf(d.from, d.name), null).catch(() => {});
+    if (!convs['f:' + d.from]) return;
+  }
   if (prefs.status === 'dnd') { shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
   call = { id: d.id, peer: d.from, name: String(d.name || 'Friend').slice(0, 20), role: 'callee', offer: d.sdp, queued: [], muted: false };
   listen(callTop(d.id), onCallMsg);
-  callBox('in', 'Incoming voice call…'); ringStart();
+  callBox('in', 'Incoming voice call…'); ringStart(); notify('📞 ' + call.name + ' is calling', 'Open Porch to answer');
   call.expire = setTimeout(() => { if (call && !call.pc) { say('Missed call from ' + call.name); declinedCalls.add(call.id); callCleanup(); } }, 45000);
 }
 async function acceptVoiceCall() {
@@ -2799,6 +2814,232 @@ function loadMyServers() {
 }
 document.querySelector('.logo').onclick = () => { if (srvView) goHome(); };
 document.querySelector('.shead').addEventListener('click', e => { if (srvView && e.target.closest('b')) srvMenu(); });
+
+
+// ================= Smooth, local-first storage =================
+const idbP = new Promise(res => { try { const r = indexedDB.open('porch2', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
+const kv2 = {
+  async get(k) { const d = await idbP; if (!d) return null; return new Promise(r => { try { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result === undefined ? null : q.result); q.onerror = () => r(null); } catch (e) { r(null); } }); },
+  async set(k, v) { const d = await idbP; if (!d) return; try { d.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
+};
+function persistConv(c) {
+  if (!ME || !c || c.kind === 'bot') return; clearTimeout(c.pt);
+  c.pt = setTimeout(() => kv2.set('c2:' + ME.pub + ':' + c.id, c.list.filter(i => !i.pending && !i.failed).slice(-120).map(i => ({ cid: i.cid, t: i.t, ts: i.ts, w: i.w, pub: i.pub, a: i.a, img: i.img, vm: i.vm, am: i.am, deleted: i.deleted }))), 800);
+}
+async function restoreConv(c) {
+  if (!ME || c.kind === 'bot') return;
+  const arr = await kv2.get('c2:' + ME.pub + ':' + c.id); if (!Array.isArray(arr)) return;
+  arr.forEach(i => { if (!i || !i.cid || c.cids.has(i.cid)) return; c.cids.set(i.cid, i); c.list.push(i); if (i.ts > (c.maxts || 0)) c.maxts = i.ts; });
+  if (arr.length) { renderTabs(); if (c === cur) draw(); }
+}
+function updateTitle() { const n = Object.values(convs).reduce((a, c) => a + (c.dead ? 0 : (c.unread || 0)), 0); const t = (n ? '(' + (n > 99 ? '99+' : n) + ') ' : '') + 'Porch'; if (document.title !== t) document.title = t; }
+let iconUrl = '';
+function setIcons() {
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 180; const x = cv.getContext('2d'), g = x.createLinearGradient(0, 0, 180, 180);
+    g.addColorStop(0, '#a259ff'); g.addColorStop(1, '#00e5ff'); x.fillStyle = '#0b0714'; x.fillRect(0, 0, 180, 180); x.fillStyle = g; x.beginPath();
+    [[90, 12], [162, 51], [162, 129], [90, 168], [18, 129], [18, 51]].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill();
+    x.fillStyle = '#07040c'; x.font = '900 100px Orbitron, Arial Black, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('P', 90, 98);
+    iconUrl = cv.toDataURL('image/png');
+    [['icon', '180x180'], ['apple-touch-icon', '180x180']].forEach(([rel, sz]) => { let l = document.querySelector('link[rel="' + rel + '"]'); if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); } l.type = 'image/png'; l.sizes = sz; l.href = iconUrl; });
+  } catch (e) {}
+}
+function notify(title, body) { try { if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden || prefs.status === 'dnd') return; new Notification(title, { body: String(body).slice(0, 120), icon: iconUrl || undefined, tag: 'porch' }); } catch (e) {} }
+
+// ================= Everyone who has an account (online or not) =================
+const acctDir = {}, epCache = {}; let acctTimer;
+const ago = ts => { if (!ts) return 'a while ago'; const s = Math.max(0, (Date.now() - ts) / 1000); return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
+async function publishAccount() {
+  if (!ME) return;
+  try {
+    const sig = await SEA.sign({ pub: ME.pub, a: ME.alias, ep: ME.pair.epub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+    shout('porch-v1/acct/' + h53(ME.pub), rec, true);
+    gun.get('porch-v3-accts').get(h53(ME.pub)).put(rec);
+  } catch (e) {}
+}
+async function acctApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try {
+    const b = await SEA.verify(rec.sig, rec.p); if (!b || b.pub !== rec.p || !b.a) return;
+    const old = acctDir[b.pub]; if (old && old.ts >= b.ts) return;
+    acctDir[b.pub] = { pub: b.pub, a: String(b.a).slice(0, 20), ep: b.ep, ts: b.ts }; if (b.ep) epCache[b.pub] = b.ep;
+    ['friends', 'out', 'inc'].forEach(k => { const e = FR[k][b.pub]; if (e && (!e.a || e.a === 'Friend')) { e.a = acctDir[b.pub].a; } });
+    clearTimeout(acctTimer); acctTimer = setTimeout(() => { if (ME) { renderTabs(); renderReqs(); } }, 400);
+  } catch (e) {}
+}
+function acctFind(name) { const n = String(name || '').toLowerCase(), e = Object.values(acctDir).find(x => x.a.toLowerCase() === n); return e ? e.pub : null; }
+function nameOf(pub, fb) { return (acctDir[pub] && acctDir[pub].a) || (members[pub] && members[pub].a) || (FR.friends[pub] && FR.friends[pub].a) || fb || 'User'; }
+function acctInit() {
+  publishAccount(); setInterval(publishAccount, 120000);
+  listenHistory('porch-v1/acct/', acctApply);
+  try { gun.get('porch-v3-accts').map().on(r => { if (r && r.sig) acctApply(r); }); } catch (e) {}
+}
+let memQ = '';
+function renderAllMembers() {
+  const box = $('mem'); if (!ME) return;
+  let list = box.querySelector('#memlist');
+  if (!list) {
+    box.innerHTML = ''; const q = h('input'); q.id = 'memq'; q.placeholder = 'Search people…'; q.autocomplete = 'off'; q.value = memQ; q.style.margin = '4px 0 8px';
+    q.oninput = () => { memQ = q.value.trim().toLowerCase(); renderAllMembers(); }; box.appendChild(q); list = h('div'); list.id = 'memlist'; box.appendChild(list);
+  }
+  const all = new Map();
+  Object.values(acctDir).forEach(a => all.set(a.pub, { pub: a.pub, a: a.a, seen: a.ts }));
+  Object.entries(members).forEach(([pub, m]) => all.set(pub, Object.assign(all.get(pub) || { pub }, { a: nameOf(pub, m.a), st: m.st, ab: m.ab, on: true })));
+  Object.values(convs).filter(c => c.kind === 'f' && c.pub).forEach(c => { if (!all.has(c.pub)) all.set(c.pub, { pub: c.pub, a: c.name }); });
+  all.set(ME.pub, Object.assign(all.get(ME.pub) || { pub: ME.pub }, { a: ME.alias, st: prefs.status, ab: prefs.about, on: prefs.status !== 'invisible' }));
+  const rows = [...all.values()].filter(x => x.a && (!memQ || x.a.toLowerCase().indexOf(memQ) >= 0));
+  const byName = (a, b) => a.a.localeCompare(b.a);
+  const on = rows.filter(x => x.on).sort(byName), off = rows.filter(x => !x.on).sort((a, b) => (b.seen || 0) - (a.seen || 0) || byName(a, b));
+  const sig = JSON.stringify([on.map(x => [x.pub, x.a, x.st, x.ab]), off.slice(0, 300).map(x => [x.pub, x.a, ago(x.seen)]), Object.keys(FR.friends)]) + profSig() + memQ;
+  if (list.dataset.sig === sig) return; list.dataset.sig = sig; list.innerHTML = '';
+  const row = (m, offline) => {
+    const r = h('button', 'mrow'), d = h('div');
+    d.appendChild(h('b', '', m.a + (m.pub === ME.pub ? ' (you)' : '') + (FR.friends[m.pub] ? ' ★' : '')));
+    d.appendChild(h('small', '', offline ? 'Offline · last seen ' + ago(m.seen) : (m.ab || STAT[m.st] || 'Online')));
+    r.appendChild(avatar(m.a, offline ? '' : m.st, m.pub)); r.appendChild(d); if (offline) r.style.opacity = .62;
+    r.onclick = () => showProfile(m.pub, m.a, m.pub === ME.pub); return r;
+  };
+  list.appendChild(h('div', 'sec', 'Online — ' + on.length)); on.forEach(m => list.appendChild(row(m, false)));
+  list.appendChild(h('div', 'sec', 'Offline — ' + off.length)); off.slice(0, 300).forEach(m => list.appendChild(row(m, true)));
+  if (off.length > 300) list.appendChild(h('small', '', '…and ' + (off.length - 300) + ' more. Use the search box.'));
+  if (!off.length && !memQ) list.appendChild(h('small', '', 'People show up here after they log in with this version of Porch.'));
+}
+
+// ================= Friends v2: instant, saved on this device, signed messages =================
+let FR = { friends: {}, out: {}, inc: {}, ign: {}, rm: {} };
+const frReqKeys = new Set();
+const frKey = () => 'porch_fr2_' + (ME ? ME.pub : 'x'), frTop = (to, from) => 'porch-v1/fr/' + h53(to) + '/' + h53(from);
+function frViews() {
+  frReqKeys.forEach(k => { if (!FR.inc[k]) { delete reqs[k]; frReqKeys.delete(k); } });
+  Object.keys(FR.inc).forEach(k => { reqs[k] = FR.inc[k].a || 'Someone'; frReqKeys.add(k); });
+  outgoing = FR.out; renderReqs(); updateTitle();
+}
+function frLoad() {
+  FR = Object.assign({ friends: {}, out: {}, inc: {}, ign: {}, rm: {} }, ls.get(frKey(), {}));
+  try { const old = JSON.parse(localStorage.getItem('porch_out_' + ME.pub) || '{}'); Object.keys(old).forEach(k => { if (!FR.friends[k] && !FR.out[k] && !(FR.rm[k] > 0)) FR.out[k] = old[k]; }); localStorage.removeItem('porch_out_' + ME.pub); } catch (e) {}
+  outgoing = FR.out; frViews();
+}
+function frSave() { ls.set(frKey(), FR); frViews(); }
+function loadOut() { /* replaced by frLoad() */ }
+function saveOut() { frSave(); }
+async function publishFr(pub, kind) {
+  if (!ME) return;
+  try {
+    const sig = await SEA.sign({ k: kind, from: ME.pub, to: pub, a: ME.alias, ep: ME.pair.epub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+    shout(frTop(pub, ME.pub), rec, true);                                       // their inbox
+    shout('porch-v1/frme/' + h53(ME.pub) + '/' + h53(pub), rec, true);          // my own copy, so a new device gets it back
+    gun.get('porch-v3-fr').get(h53(pub)).get(h53(ME.pub)).put(rec);
+  } catch (e) {}
+}
+function frOnUp() { Object.keys(FR.out).forEach(k => publishFr(k, 'req')); }
+async function getEp(pub) {
+  if (epCache[pub]) return epCache[pub]; if (acctDir[pub] && acctDir[pub].ep) return acctDir[pub].ep;
+  const c = dmCacheGet()[pub]; if (c && c.ep) return c.ep; return await fetchEpub(pub);
+}
+const dmOpening = new Set();
+async function openFriend(pub, alias, epub) {
+  if (!ME || !pub || pub === ME.pub) throw new Error('That DM is not available.');
+  const id = 'f:' + pub; let c = convs[id];
+  if (!c) {
+    if (dmOpening.has(id)) return; dmOpening.add(id);
+    try {
+      epub = epub || await getEp(pub); if (!epub) throw new Error('Could not load that user yet. Try again in a moment.');
+      const secret = await SEA.secret(epub, ME.pair); if (!secret) throw new Error('Could not set up DM encryption. Please try again.');
+      c = mkConv({ id, kind: 'f', name: alias || nameOf(pub, 'Friend'), pub, epub, secret, mutual: !!FR.friends[pub], topic: 'porch-v1/d/' + h53(dmKey(ME.pub, pub)), node: gun.get(dmKey(ME.pub, pub)) });
+      epCache[pub] = epub; dmCacheSet(pub, c.name, epub);
+    } finally { dmOpening.delete(id); }
+  } else { if (alias) c.name = alias; c.mutual = !!FR.friends[pub]; }
+  renderTabs(); return c;
+}
+async function openOrRequestFriend(pub, hint) {
+  if (!pub || pub === ME.pub) throw new Error('You cannot message yourself.');
+  const id = 'f:' + pub; if (convs[id]) { switchTo(id); return; }
+  const ep = await getEp(pub); if (!ep) throw new Error('Could not reach ' + (hint || 'that user') + ' yet. Check your connection and tap again.');
+  await openFriend(pub, nameOf(pub, hint), ep); switchTo(id);
+}
+async function sendFriendRequest(pub, hint) {
+  if (!pub || pub === ME.pub) throw new Error('You cannot add yourself.');
+  if (FR.friends[pub]) return 'friends';
+  if (FR.inc[pub]) { await acceptFriendRequest(pub, FR.inc[pub].a); return 'friends'; }   // they already asked you: that makes you friends
+  const alias = nameOf(pub, hint), again = !!FR.out[pub];
+  FR.out[pub] = { a: alias, ts: (FR.out[pub] && FR.out[pub].ts) || Date.now() }; delete FR.rm[pub]; frSave();   // shows as Pending straight away
+  publishFr(pub, 'req');
+  getEp(pub).then(ep => ep && openFriend(pub, alias, ep)).catch(() => {});
+  say(again ? 'Friend request to ' + alias + ' is still pending.' : 'Friend request sent to ' + alias + '. It stays pending until they accept.');
+  return again ? 'already' : 'sent';
+}
+async function befriend(pub, hint) { return sendFriendRequest(pub, hint); }
+async function acceptFriendRequest(pub, hint) {
+  if (!pub || pub === ME.pub) throw new Error('That friend request is invalid.');
+  const r = FR.inc[pub] || { a: reqs[pub] || hint || 'Friend', ts: Date.now() }, alias = r.a || 'Friend';
+  const ep = r.ep || await getEp(pub); if (!ep) throw new Error('Could not load that user yet. Try again in a moment.');
+  FR.friends[pub] = { a: alias, ts: Date.now(), ep }; delete FR.inc[pub]; delete FR.out[pub]; delete FR.rm[pub]; delete reqs[pub]; frSave();
+  await openFriend(pub, alias, ep); const c = convs['f:' + pub]; if (c) c.mutual = true;
+  publishFr(pub, 'acc');
+  try { gun.get('porch-v1-requests').get(ME.pub).get(pub).put(null); gun.get('porch-v1-inbox-' + ME.pub).get(pub).put(null); } catch (e) {}
+  switchTo('f:' + pub); say('You and ' + alias + ' are now friends!');
+}
+function declineFriendRequest(pub) {
+  FR.ign[pub] = Date.now(); delete FR.inc[pub]; delete reqs[pub]; frSave(); publishFr(pub, 'del');
+  try { gun.get('porch-v1-requests').get(ME.pub).get(pub).put(null); gun.get('porch-v1-inbox-' + ME.pub).get(pub).put(null); } catch (e) {}
+  renderTabs();
+}
+function cancelFriendRequest(pub) { delete FR.out[pub]; FR.rm[pub] = Date.now(); frSave(); publishFr(pub, 'del'); renderTabs(); }
+async function removeFriend(pub) {
+  delete FR.friends[pub]; delete FR.out[pub]; delete FR.inc[pub]; FR.rm[pub] = Date.now(); frSave();
+  const c = convs['f:' + pub]; if (c) c.mutual = false; publishFr(pub, 'del'); renderTabs();
+}
+async function frOnRec(rec) {
+  if (!ME || !rec || !rec.p || !rec.sig) return;
+  let b; try { b = await SEA.verify(rec.sig, rec.p); } catch (e) { return; }
+  if (!b || !b.k || b.from !== rec.p) return;
+  const ts = Number(b.ts) || Date.now();
+  if (b.from === ME.pub) {                                                    // my own record, restored on this device
+    const o = b.to; if (!o || o === ME.pub) return;
+    if (b.k === 'req') { if (!FR.friends[o] && !((FR.rm[o] || 0) >= ts)) FR.out[o] = FR.out[o] || { a: nameOf(o, 'Friend'), ts }; }
+    else if (b.k === 'acc') { delete FR.inc[o]; if (!((FR.rm[o] || 0) >= ts)) { FR.friends[o] = FR.friends[o] || { a: nameOf(o, 'Friend'), ts }; delete FR.out[o]; } }
+    else if (b.k === 'del') { if (!FR.friends[o] || FR.friends[o].ts <= ts) { delete FR.friends[o]; } delete FR.out[o]; delete FR.inc[o]; FR.rm[o] = Math.max(FR.rm[o] || 0, ts); }
+    frSave(); getEp(o).then(ep => ep && (FR.friends[o] || FR.out[o]) && openFriend(o, nameOf(o, 'Friend'), ep)).catch(() => {}); return;
+  }
+  if (b.to !== ME.pub) return;
+  const p = b.from, a = String(b.a || 'Friend').slice(0, 20); if (b.ep) epCache[p] = b.ep;
+  if (b.k === 'req') {
+    if (FR.friends[p]) { publishFr(p, 'acc'); return; }                        // they lost their copy: confirm again
+    if ((FR.rm[p] || 0) >= ts && !FR.out[p]) { /* I removed them after this request */ }
+    if (FR.out[p]) { delete FR.out[p]; FR.friends[p] = { a, ts, ep: b.ep }; frSave(); await openFriend(p, a, b.ep).catch(() => {}); const c = convs['f:' + p]; if (c) c.mutual = true; publishFr(p, 'acc'); say('You and ' + a + ' are now friends!'); return; }   // you both asked
+    if ((FR.ign[p] || 0) >= ts || (FR.inc[p] && FR.inc[p].ts >= ts)) return;
+    FR.inc[p] = { a, ts, ep: b.ep }; frSave(); openFriend(p, a, b.ep).catch(() => {}); notify(a + ' sent you a friend request', 'Open Porch to accept it'); ping();
+  } else if (b.k === 'acc') {
+    if ((FR.rm[p] || 0) >= ts || (FR.friends[p] && FR.friends[p].ts >= ts)) return;
+    delete FR.out[p]; delete FR.inc[p]; FR.friends[p] = { a, ts, ep: b.ep }; frSave();
+    await openFriend(p, a, b.ep).catch(() => {}); const c = convs['f:' + p]; if (c) c.mutual = true; renderTabs();
+    if (Date.now() - ts < 120000) { say(a + ' accepted your friend request! 🎉'); ping(); }
+  } else if (b.k === 'del') {
+    if (FR.friends[p] && FR.friends[p].ts > ts) return;
+    delete FR.friends[p]; delete FR.out[p]; delete FR.inc[p]; frSave(); const c = convs['f:' + p]; if (c) c.mutual = false; renderTabs();
+  }
+}
+function renderReqs() {
+  const box = $('reqs'); if (!box) return;
+  box.querySelectorAll('.req[data-fr]').forEach(x => x.remove());
+  const nb = $('frBadge'); const keys = Object.keys(reqs).filter(k => !(FR.friends && FR.friends[k]));
+  if (nb) { nb.textContent = keys.length || ''; nb.hidden = !keys.length; }
+  keys.forEach(k => {
+    const d = h('div', 'req'); d.dataset.fr = '1'; d.appendChild(h('span', '', reqs[k] + ' sent you a friend request'));
+    const y = h('button', 'y', 'Accept'); y.type = 'button'; y.onclick = () => acceptFriendRequest(k, reqs[k]).catch(e => say(e.message));
+    const n = h('button', '', 'Ignore'); n.type = 'button'; n.onclick = () => declineFriendRequest(k);
+    d.appendChild(y); d.appendChild(n); box.prepend(d);
+  });
+}
+function frInit() {
+  frLoad();
+  listenHistory('porch-v1/fr/' + h53(ME.pub) + '/', frOnRec);
+  listenHistory('porch-v1/frme/' + h53(ME.pub) + '/', frOnRec);
+  try { gun.get('porch-v3-fr').get(h53(ME.pub)).map().on(r => { if (r && r.sig) frOnRec(r); }); } catch (e) {}
+  Object.entries(Object.assign({}, FR.out, FR.inc, FR.friends)).forEach(([pub, v]) => { const ep = v.ep || epCache[pub] || (dmCacheGet()[pub] || {}).ep; if (ep) openFriend(pub, v.a, ep).catch(() => {}); });
+  try { user.get('porch').get('friends').map().once((d, k) => { if (d && d.a && !FR.friends[k] && !(FR.rm[k] > 0)) { FR.friends[k] = { a: d.a, ts: Number(d.ts) || 0 }; frSave(); getEp(k).then(ep => ep && openFriend(k, d.a, ep)).catch(() => {}); } }); } catch (e) {}
+  setTimeout(frOnUp, 2500);
+}
 
 $('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
 $('serverAddMobile').onclick=createServerUI;
