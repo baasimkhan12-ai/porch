@@ -36,7 +36,7 @@
     <div class="user" id="userbar"></div>
   </aside>
   <section class="chat">
-    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="burger gm" id="gm" type="button" aria-label="Gaming mode" title="Gaming mode (landscape)">🎮</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
+    <header><button class="burger" id="bg" aria-label="Channels">☰</button><b id="title"></b><span class="ctop" id="ctopic"></span><button class="mobile-server-add" id="serverExploreMobile" type="button" aria-label="Explore and join servers">⌕ Servers</button><button class="mobile-server-add" id="serverAddMobile" type="button" aria-label="Create a server">＋ Create</button><button class="call-btn" id="voiceCall" type="button" hidden title="Start voice call">📞</button><button class="call-btn" id="videoCall" type="button" hidden title="Start video call">🎥</button><button class="burger gm" id="gm" type="button" aria-label="Gaming mode" title="Gaming mode (landscape)">🎮</button><button class="burger" id="bm" aria-label="Members">👥</button></header>
     <div id="reqs"></div>
     <form id="gf" class="addf" hidden><input id="gn" maxlength="24" autocomplete="off" placeholder="New channel name (anyone who types the same name joins)"><button>Join</button></form>
     <form id="ff" class="addf" hidden><input id="fn" maxlength="21" autocomplete="off" placeholder="Username to send a friend request"><button>Send request</button></form>
@@ -510,6 +510,27 @@
   .cinfo { flex:1; min-width:0; } .cinfo b { display:block; } .cinfo small { margin:0; text-align:left; display:block; }
   .cact { display:flex; gap:8px; } .cbtn { width:46px; height:46px; border-radius:50%; border:0; background:var(--bg3); font-size:19px; }
   .cbtn.ok { background:#23a55a; color:#fff; } .cbtn.bad { background:#ff3b5c; color:#fff; }
+
+  /* ===== video calls, screen share, floating call window ===== */
+  .callwin { position:fixed; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); width:min(340px,92vw); z-index:70; background:var(--bg1); border:1px solid var(--acc); border-radius:16px; box-shadow:var(--glow), 0 12px 40px #000b; overflow:hidden; display:flex; flex-direction:column; }
+  .callwin.inpip { position:static; width:100%; height:100vh; border:0; border-radius:0; box-shadow:none; }
+  .cw-head { display:flex; align-items:center; gap:10px; padding:8px 10px; cursor:grab; background:var(--bg0); touch-action:none; user-select:none; }
+  .cw-head .av { width:30px; height:30px; font-size:13px; } .cw-hb { display:flex; gap:4px; }
+  .cbtn.sm { width:30px; height:30px; font-size:14px; }
+  .cw-stage { position:relative; aspect-ratio:16/10; background:#000; overflow:hidden; }
+  .cw-stage > video:first-child { width:100%; height:100%; object-fit:contain; display:none; background:#000; }
+  .callwin.hasv .cw-stage > video:first-child { display:block; }
+  .cw-ph { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; background:radial-gradient(circle at 50% 40%, var(--bg3), var(--bg0)); }
+  .callwin.hasv .cw-ph { display:none; }
+  .cw-ph .av { width:84px; height:84px; font-size:34px; }
+  .cw-self { position:absolute; right:8px; bottom:8px; width:32%; max-width:130px; border-radius:10px; border:2px solid var(--acc); background:#000; object-fit:cover; display:none; z-index:2; }
+  .callwin.hasself .cw-self { display:block; }
+  .cw-bar { display:flex; justify-content:center; gap:10px; padding:10px; background:var(--bg0); flex-wrap:wrap; }
+  .cw-bar .cbtn { width:44px; height:44px; } .cw-bar .cbtn.on { background:var(--acc); color:#000; } .cw-bar .cbtn.off { background:#7a2a38; }
+  .callwin.min .cw-stage { display:none; }
+  .callwin.big { inset:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px !important; width:auto; height:auto; }
+  .callwin.big .cw-stage { flex:1; aspect-ratio:auto; }
+  .callwin.inpip .cw-stage { flex:1; aspect-ratio:auto; }
 </style>
 
 <script>
@@ -1626,7 +1647,7 @@ function switchTo(id) {
   cur = convs[id]; if (!cur) return; cur.unread = 0;
   $('title').textContent = cur.kind === 'bot' ? '🤖 Porch Bot' : (cur.kind === 'g' ? '# ' + cur.name.toLowerCase() : '@ ' + cur.name);
   $('ctopic').textContent = cur.kind === 'bot' ? 'Games, tools & help · type /help' : (cur.kind === 'g' ? (cur.srv ? ((SRV[cur.srv] && SRV[cur.srv].desc) || '') : (TOPICS[keyOf(cur.name)] || '')) : 'Direct message · end-to-end encrypted');
-  $('voiceCall').hidden = !(cur.kind==='f');
+  $('voiceCall').hidden = !(cur.kind==='f'); $('videoCall').hidden = !(cur.kind==='f');
   $('txt').placeholder = cur.kind === 'g' ? 'Message #' + cur.name.toLowerCase() : 'Message @' + cur.name;
   renderTabs(); draw(); closeDrawers();
 }
@@ -1836,7 +1857,7 @@ async function startVoiceCall(){
 async function acceptVoiceCall(){if(!porchIncoming)return;const c=porchIncoming;try{const pc=await setupVoicePeer(c.id,c.from,'callee');await pc.setRemoteDescription(new RTCSessionDescription(c.offer));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);callNode(c.id).put({...c,status:'accepted',answer:pc.localDescription.toJSON()});porchIncoming=null;callNode(c.id).on(state=>{if(state&&state.status==='ended'&&porchCallId===c.id)endVoiceCall();});callUI('Voice call with '+(c.fromName||'friend'));}catch(e){endVoiceCall();say('Could not accept the call. Check microphone permission.');}}
 async function declineVoiceCall(){if(porchIncoming){callNode(porchIncoming.id).put({status:'declined',endedAt:Date.now()});porchIncoming=null;const b=$('voiceStatus');if(b)b.remove();}}
 async function endVoiceCall(){if(porchCallId){callNode(porchCallId).get('status').put('ended');}if(porchPC){porchPC.close();porchPC=null;}if(porchLocalStream){porchLocalStream.getTracks().forEach(t=>t.stop());porchLocalStream=null;}if(porchRemoteAudio){porchRemoteAudio.srcObject=null;porchRemoteAudio.remove();porchRemoteAudio=null;}porchCallId='';porchCallPeer='';porchCallRole='';const b=$('voiceStatus');if(b)b.remove();}
-$('voiceCall').onclick=startVoiceCall;
+$('voiceCall').onclick=startVoiceCall; $('videoCall').onclick=startVideoCall;
 if(ME){} // keeps call handlers independent of login timing
 
 // ---- built-in Porch Bot (local automated helper; not a live ChatGPT connection)
@@ -3039,6 +3060,216 @@ function frInit() {
   Object.entries(Object.assign({}, FR.out, FR.inc, FR.friends)).forEach(([pub, v]) => { const ep = v.ep || epCache[pub] || (dmCacheGet()[pub] || {}).ep; if (ep) openFriend(pub, v.a, ep).catch(() => {}); });
   try { user.get('porch').get('friends').map().once((d, k) => { if (d && d.a && !FR.friends[k] && !(FR.rm[k] > 0)) { FR.friends[k] = { a: d.a, ts: Number(d.ts) || 0 }; frSave(); getEp(k).then(ep => ep && openFriend(k, d.a, ep)).catch(() => {}); } }); } catch (e) {}
   setTimeout(frOnUp, 2500);
+}
+
+
+// ================= Video calls, screen sharing and a floating call window =================
+const callWin = { pip: null }; let wakeLock = null;
+const callMedia = video => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: video ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } : false });
+async function callWake(on) {
+  try { if (on) { if (!wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } else if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (call && call.t0 && !document.hidden) callWake(true); });
+function toggleMute() { if (!call) return; call.muted = !call.muted; if (call.stream) call.stream.getAudioTracks().forEach(t => t.enabled = !call.muted); updateCallUI(); }
+async function toggleCamera() {
+  if (!call || !call.pc || !call.vsender) return;
+  if (call.sharing) return say('Stop sharing your screen first.');
+  try {
+    if (call.camOn) { if (call.camTrack) call.camTrack.stop(); call.camTrack = null; call.camOn = false; await call.vsender.replaceTrack(null); }
+    else { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } }); call.camTrack = s.getVideoTracks()[0]; call.camOn = true; await call.vsender.replaceTrack(call.camTrack); }
+  } catch (e) { say(e && e.name === 'NotAllowedError' ? 'Camera is blocked. Allow it in your browser settings.' : 'Could not start the camera.'); }
+  updateCallUI();
+}
+async function stopShare() {
+  if (!call || !call.sharing) return; call.sharing = false;
+  try { if (call.screenTrack) call.screenTrack.stop(); } catch (e) {} call.screenTrack = null;
+  try { await call.vsender.replaceTrack(call.camOn && call.camTrack ? call.camTrack : null); } catch (e) {}
+  updateCallUI();
+}
+async function toggleShare() {
+  if (!call || !call.pc || !call.vsender) return;
+  if (call.sharing) return stopShare();
+  if (!navigator.mediaDevices.getDisplayMedia) return say('Screen sharing works in desktop browsers (Chrome, Edge, Firefox). Phones usually cannot share their screen from a web page.');
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
+    const t = s.getVideoTracks()[0]; try { t.contentHint = 'detail'; } catch (e) {}
+    call.screenTrack = t; call.sharing = true; t.onended = () => stopShare();
+    await call.vsender.replaceTrack(t);
+  } catch (e) {
+    if (e && (e.name === 'SecurityError' || /permissions? policy/i.test(e.message || ''))) say('Screen sharing is blocked in this embedded view. Open Porch in its own tab (CodePen: Change View → Full Page) or host the file.');
+    else if (e && e.name !== 'NotAllowedError') say('Could not start screen sharing.');
+  }
+  updateCallUI();
+}
+function updateCallUI() {
+  const w = call && call.win; if (!w || !call.btns) return;
+  const rt = call.remote ? call.remote.getVideoTracks().find(t => t.readyState === 'live' && !t.muted) : null;
+  w.classList.toggle('hasv', !!rt);
+  const lt = call.sharing ? call.screenTrack : (call.camOn ? call.camTrack : null);
+  w.classList.toggle('hasself', !!lt);
+  if (lt) { if (call.svTrack !== lt) { call.sv.srcObject = new MediaStream([lt]); call.svTrack = lt; call.sv.play().catch(() => {}); } } else { call.svTrack = null; call.sv.srcObject = null; }
+  call.btns.mic.textContent = call.muted ? '🔇' : '🎙'; call.btns.mic.classList.toggle('off', !!call.muted);
+  call.btns.cam.classList.toggle('on', !!call.camOn); call.btns.cam.title = call.camOn ? 'Turn camera off' : 'Turn camera on';
+  call.btns.share.classList.toggle('on', !!call.sharing); call.btns.share.title = call.sharing ? 'Stop sharing' : 'Share your screen';
+}
+function callDrag(win, handle) {
+  let drag = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  handle.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || win.ownerDocument !== document || document.body.classList.contains('rotated') || win.classList.contains('big')) return;
+    drag = true; const r = win.getBoundingClientRect(); ox = r.left; oy = r.top; sx = e.clientX; sy = e.clientY; try { handle.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!drag) return; const r = win.getBoundingClientRect();
+    const x = Math.min(Math.max(0, ox + e.clientX - sx), innerWidth - r.width), y = Math.min(Math.max(0, oy + e.clientY - sy), innerHeight - 44);
+    win.style.left = x + 'px'; win.style.top = y + 'px'; win.style.right = 'auto'; win.style.bottom = 'auto';
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => handle.addEventListener(ev, () => { drag = false; }));
+}
+function buildCallWin(text) {
+  const w = h('div', 'callwin'); w.id = 'callbox'; call.win = w;
+  const head = h('div', 'cw-head'); head.appendChild(avatar(call.name, '', call.peer));
+  const info = h('div', 'cinfo'); info.appendChild(h('b', '', call.name)); const st = h('small', '', text || ''); info.appendChild(st); call.stEl = st; head.appendChild(info);
+  const hb = h('div', 'cw-hb');
+  hb.appendChild(cbtn('⤢', 'Expand', () => { w.classList.toggle('big'); w.classList.remove('min'); w.style.left = w.style.top = w.style.right = w.style.bottom = ''; }, 'sm'));
+  hb.appendChild(cbtn('➖', 'Minimize', () => w.classList.toggle('min'), 'sm')); head.appendChild(hb); w.appendChild(head);
+  const stage = h('div', 'cw-stage'), rv = document.createElement('video'); rv.autoplay = true; rv.playsInline = true; rv.setAttribute('playsinline', ''); call.rv = rv; stage.appendChild(rv);
+  const ph = h('div', 'cw-ph'); ph.appendChild(avatar(call.name, '', call.peer)); ph.appendChild(h('b', '', call.name)); stage.appendChild(ph);
+  const sv = document.createElement('video'); sv.muted = true; sv.autoplay = true; sv.playsInline = true; sv.setAttribute('playsinline', ''); sv.className = 'cw-self'; call.sv = sv; stage.appendChild(sv); w.appendChild(stage);
+  const bar = h('div', 'cw-bar'); call.btns = { mic: cbtn('🎙', 'Mute', toggleMute), cam: cbtn('📷', 'Camera', toggleCamera), share: cbtn('🖥', 'Share your screen', toggleShare), flt: cbtn('🪟', 'Float this call over other windows', callFloat) };
+  Object.values(call.btns).forEach(b => bar.appendChild(b)); bar.appendChild(cbtn('📵', 'Hang up', endVoiceCall, 'bad')); w.appendChild(bar);
+  document.body.appendChild(w); callDrag(w, head);
+  if (call.remote) { rv.srcObject = call.remote; rv.play().catch(() => {}); }
+  updateCallUI();
+}
+function callBox(mode, text) {
+  const old = (call && call.win) || $('callbox');
+  if (!mode || !call) { if (old) old.remove(); closePip(); return; }
+  if (mode === 'in') {
+    if (old) old.remove();
+    const b = h('div', 'callbox'); b.id = 'callbox'; b.setAttribute('role', 'alert'); b.appendChild(avatar(call.name, '', call.peer));
+    const d = h('div', 'cinfo'); d.appendChild(h('b', '', call.name)); d.appendChild(h('small', '', text)); b.appendChild(d);
+    const act = h('div', 'cact'); act.appendChild(cbtn('✔', 'Accept', () => acceptVoiceCall(false), 'ok'));
+    if (call.video) act.appendChild(cbtn('🎥', 'Accept with camera', () => acceptVoiceCall(true), 'ok'));
+    act.appendChild(cbtn('✖', 'Decline', declineVoiceCall, 'bad')); b.appendChild(act); document.body.appendChild(b); return;
+  }
+  if (call.win) { if (call.stEl && text) call.stEl.textContent = text; updateCallUI(); return; }
+  if (old) old.remove();
+  buildCallWin(text);
+}
+function closePip() {
+  try { if (callWin.pip && !callWin.pip.closed) callWin.pip.close(); } catch (e) {} callWin.pip = null;
+  try { if (document.pictureInPictureElement) document.exitPictureInPicture(); } catch (e) {}
+  if (call && call.pipTick) { clearInterval(call.pipTick); call.pipTick = null; }
+}
+async function callFloat() {
+  if (!call || !call.win) return;
+  if (callWin.pip && !callWin.pip.closed) { closePip(); return; }
+  if (document.pictureInPictureElement) { closePip(); return; }
+  const win = call.win;
+  if ('documentPictureInPicture' in window) {                         // a real always-on-top window with the buttons inside
+    try {
+      const pw = await window.documentPictureInPicture.requestWindow({ width: 360, height: 340 });
+      callWin.pip = pw;
+      document.querySelectorAll('style, link[rel=stylesheet]').forEach(n => pw.document.head.appendChild(n.cloneNode(true)));
+      const pb = pw.document.body; pb.dataset.theme = document.body.dataset.theme; pb.dataset.font = document.body.dataset.font || 'default'; pb.style.cssText = document.body.style.cssText + ';margin:0;background:var(--bg1);overflow:hidden;';
+      win.classList.add('inpip'); win.classList.remove('big', 'min'); win.style.left = win.style.top = win.style.right = win.style.bottom = ''; pb.appendChild(win);
+      pw.addEventListener('pagehide', () => { win.classList.remove('inpip'); callWin.pip = null; if (call && call.win === win) document.body.appendChild(win); else win.remove(); });
+      return;
+    } catch (e) {}
+  }
+  try {                                                               // other browsers: float just the picture
+    let v = call.rv;
+    if (!(call.win.classList.contains('hasv') && v.requestPictureInPicture)) {
+      const cv = document.createElement('canvas'); cv.width = 360; cv.height = 200; const x = cv.getContext('2d');
+      const draw = () => { const st = getComputedStyle(document.body); x.fillStyle = st.getPropertyValue('--bg1') || '#120c22'; x.fillRect(0, 0, 360, 200); x.fillStyle = st.getPropertyValue('--acc') || '#a259ff'; x.beginPath(); x.arc(180, 80, 42, 0, 6.283); x.fill(); x.fillStyle = '#000'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((call.name || '?').charAt(0).toUpperCase(), 180, 82); x.fillStyle = st.getPropertyValue('--ink') || '#fff'; x.font = '700 22px sans-serif'; x.fillText(call.name, 180, 150); x.font = '16px sans-serif'; x.fillText(call.stEl ? call.stEl.textContent : '', 180, 178); };
+      draw(); call.pipTick = setInterval(draw, 1000);
+      v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = cv.captureStream(2); await v.play();
+    }
+    await v.requestPictureInPicture();
+  } catch (e) { say('Floating windows are not supported in this browser. Keep Porch open in a side-by-side window instead.'); }
+}
+async function callPrepare(withVideo) {
+  call.pc = new RTCPeerConnection(CALL_ICE);
+  let stream;
+  try { stream = await callMedia(!!withVideo); }
+  catch (e) { if (withVideo) { stream = await callMedia(false); say(e && e.name === 'NotAllowedError' ? 'Camera is blocked, so you joined with voice only.' : 'No camera found, so you joined with voice only.'); } else throw e; }
+  call.stream = stream;
+  stream.getTracks().forEach(t => { const snd = call.pc.addTrack(t, stream); if (t.kind === 'video') { call.vsender = snd; call.camTrack = t; call.camOn = true; } });
+  if (!call.vsender) call.vsender = call.pc.addTransceiver('video', { direction: 'sendrecv', streams: [stream] }).sender;   // a slot ready for camera / screen later
+  call.pc.ontrack = e => {
+    const st = e.streams[0] || call.remote || new MediaStream(); if (!e.streams[0]) st.addTrack(e.track);
+    call.remote = st; if (call.rv) { call.rv.srcObject = st; call.rv.play().catch(() => {}); }
+    e.track.onmute = e.track.onunmute = e.track.onended = updateCallUI; updateCallUI();
+  };
+  const id = call.id;
+  call.pc.onicecandidate = e => { if (e.candidate) shout(callTop(id), { k: 'ice', from: ME.pub, c: e.candidate.toJSON() }); };
+  call.pc.onconnectionstatechange = () => {
+    const st = call && call.pc && call.pc.connectionState;
+    if (st === 'connected') callConnected();
+    else if (st === 'failed') { say('The call could not connect. Your network may be blocking calls.'); endVoiceCall(); }
+    else if (st === 'disconnected' && call) { clearTimeout(call.dc); call.dc = setTimeout(() => { if (call && call.pc && call.pc.connectionState !== 'connected') endVoiceCall(); }, 9000); }
+  };
+  listen(callTop(id), onCallMsg); updateCallUI();
+}
+function callConnected() {
+  if (!call || call.t0) return; call.t0 = Date.now(); callBox('live', 'Connected 00:00'); callWake(true);
+  try { if (navigator.mediaSession) { navigator.mediaSession.metadata = new MediaMetadata({ title: 'Porch call', artist: call.name, artwork: iconUrl ? [{ src: iconUrl, sizes: '180x180', type: 'image/png' }] : [] }); navigator.mediaSession.playbackState = 'playing'; [['hangup', endVoiceCall], ['togglemicrophone', toggleMute], ['togglecamera', toggleCamera]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} }); } } catch (e) {}
+  call.tick = setInterval(() => { const s = Math.floor((Date.now() - call.t0) / 1000); if (call.stEl) call.stEl.textContent = 'Connected ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); updateCallUI(); }, 1000);
+}
+function callCleanup() {
+  ringStop(); if (!call) return;
+  const c = call; call = null;
+  clearInterval(c.ringIv); clearTimeout(c.expire); clearTimeout(c.dc); clearInterval(c.tick); clearInterval(c.pipTick);
+  try { c.stream && c.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { c.camTrack && c.camTrack.stop(); c.screenTrack && c.screenTrack.stop(); } catch (e) {}
+  try { c.pc && c.pc.close(); } catch (e) {}
+  try { if (c.rv) c.rv.srcObject = null; if (c.sv) c.sv.srcObject = null; } catch (e) {}
+  handlers.delete(callTop(c.id)); mq.forEach(m => { try { m.unsubscribe(callTop(c.id)); } catch (e) {} });
+  try { if (c.win) c.win.remove(); const b = $('callbox'); if (b) b.remove(); } catch (e) {}
+  closePip(); callWake(false);
+  try { if (navigator.mediaSession) { navigator.mediaSession.playbackState = 'none'; ['hangup', 'togglemicrophone', 'togglecamera'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) {} }); } } catch (e) {}
+}
+async function startCall(video) {
+  if (!cur || cur.kind !== 'f' || !ME) return;
+  if (call) return say('You are already in a call.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) return say('Calls are not supported in this browser.');
+  const id = randomToken(10);
+  call = { id, peer: cur.pub, name: cur.name, role: 'caller', video: !!video, queued: [], muted: false };
+  callBox('out', video ? 'Starting video call…' : 'Calling…');
+  try {
+    await callPrepare(!!video);
+    const offer = await call.pc.createOffer(); await call.pc.setLocalDescription(offer);
+    const sig = await SEA.sign({ id, to: cur.pub, ts: Date.now() }, ME.pair), peer = cur.pub;
+    const ring = { k: 'ring', id, from: ME.pub, name: ME.alias, sdp: offer.sdp, sig, video: !!video };
+    shout(callInbox(peer), ring);
+    let n = 0; call.ringIv = setInterval(() => { if (!call || call.id !== id) return clearInterval(call.ringIv); if (++n > 10) { say('No answer.'); endVoiceCall(); return; } shout(callInbox(peer), ring); }, 4000);
+  } catch (e) { callError(e); }
+}
+function startVoiceCall() { return startCall(false); }
+function startVideoCall() { return startCall(true); }
+async function onCallInbox(d) {
+  if (!d || d.k !== 'ring' || !ME || d.from === ME.pub || !d.id || declinedCalls.has(d.id)) return;
+  if (call) { if (call.id !== d.id) shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
+  try { const b = await SEA.verify(d.sig, d.from); if (!b || b.id !== d.id || b.to !== ME.pub || Math.abs(Date.now() - b.ts) > 120000) return; } catch (e) { return; }
+  if (!convs['f:' + d.from]) {                                          // only friends, requests and DMs can ring you
+    if (FR.friends[d.from] || FR.inc[d.from] || FR.out[d.from]) await openFriend(d.from, nameOf(d.from, d.name), null).catch(() => {});
+    if (!convs['f:' + d.from]) return;
+  }
+  if (prefs.status === 'dnd') { shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
+  call = { id: d.id, peer: d.from, name: String(d.name || 'Friend').slice(0, 20), role: 'callee', offer: d.sdp, video: !!d.video, queued: [], muted: false };
+  listen(callTop(d.id), onCallMsg);
+  callBox('in', d.video ? 'Incoming video call…' : 'Incoming voice call…'); ringStart(); notify('📞 ' + call.name + ' is calling', 'Open Porch to answer');
+  call.expire = setTimeout(() => { if (call && !call.pc) { say('Missed call from ' + call.name); declinedCalls.add(call.id); callCleanup(); } }, 45000);
+}
+async function acceptVoiceCall(withVideo) {
+  if (!call || call.role !== 'callee' || call.pc) return;
+  ringStop(); clearTimeout(call.expire); callBox('live', 'Connecting…');
+  try {
+    await callPrepare(withVideo === true);
+    await call.pc.setRemoteDescription({ type: 'offer', sdp: call.offer }); await flushIce();
+    const ans = await call.pc.createAnswer(); await call.pc.setLocalDescription(ans);
+    shout(callTop(call.id), { k: 'answer', from: ME.pub, sdp: ans.sdp });
+  } catch (e) { callError(e); }
 }
 
 $('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
