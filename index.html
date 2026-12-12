@@ -531,6 +531,44 @@
   .callwin.big { inset:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px !important; width:auto; height:auto; }
   .callwin.big .cw-stage { flex:1; aspect-ratio:auto; }
   .callwin.inpip .cw-stage { flex:1; aspect-ratio:auto; }
+
+  /* ===== smooth, satisfying motion ===== */
+  button, .ch, .mrow, .frow, .sv-card, .ad-card { transition:transform .14s ease, background-color .2s, box-shadow .22s, opacity .2s, border-color .2s, color .2s; }
+  button:active:not(:disabled) { transform:scale(.95); }
+  .ch:hover { transform:translateX(3px); } .sv-card:hover, .ad-card:hover { transform:translateY(-2px); box-shadow:var(--glow); }
+  .server-icon { transition:border-radius .25s, transform .2s, box-shadow .25s; } .server-icon:hover { border-radius:32%; transform:translateY(-2px); box-shadow:var(--glow); }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes popIn { from { opacity:0; transform:translateY(12px) scale(.96); } to { opacity:1; transform:none; } }
+  @keyframes msgPop { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:none; } }
+  @keyframes badgePop { 0% { transform:scale(.4); } 70% { transform:scale(1.25); } 100% { transform:scale(1); } }
+  .modal:not([hidden]) { animation:fadeIn .18s ease-out; } .mbox { animation:popIn .26s cubic-bezier(.2,1.2,.4,1); }
+  .msg.pop { animation:msgPop .24s ease-out; } .callwin, .callbox { animation:popIn .28s cubic-bezier(.2,1.2,.4,1); } .badge { animation:badgePop .32s cubic-bezier(.3,1.6,.5,1); }
+  input:focus, select:focus { box-shadow:0 0 0 2px color-mix(in srgb, var(--acc2) 45%, transparent); border-color:var(--acc2); outline:none; }
+  ::-webkit-scrollbar { width:9px; height:9px; } ::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--acc) 45%, transparent); border-radius:9px; } ::-webkit-scrollbar-thumb:hover { background:var(--acc); } ::-webkit-scrollbar-track { background:transparent; }
+
+  /* ===== rewards, ads and admin ===== */
+  .lockscr { position:fixed; inset:0; z-index:200; background:rgba(5,3,10,.95); display:grid; place-items:center; padding:20px; animation:fadeIn .25s; }
+  .lockcard { background:var(--bg1); border:1px solid #ff3b5c; border-radius:16px; padding:26px; max-width:420px; text-align:center; box-shadow:0 0 40px #ff3b5c55; }
+  .rw-top { display:flex; align-items:center; gap:14px; background:linear-gradient(120deg,var(--bg3),var(--bg0)); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .rw-pts { font:800 34px Orbitron, sans-serif; color:var(--acc2); text-shadow:var(--glow); line-height:1; }
+  .rw-lvl { font-size:14px; color:var(--mut); } .rw-meter { height:8px; background:var(--bg0); border-radius:999px; overflow:hidden; margin-top:6px; width:100%; }
+  .rw-meter i { display:block; height:100%; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .7s cubic-bezier(.2,1,.3,1); }
+  .ad-card { display:flex; gap:12px; align-items:center; background:var(--bg0); border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:8px; }
+  .ad-thumb { width:62px; height:62px; border-radius:10px; background:var(--bg3); overflow:hidden; display:grid; place-items:center; font-size:26px; flex:none; } .ad-thumb img { width:100%; height:100%; object-fit:cover; }
+  .adov { position:fixed; inset:0; z-index:150; background:rgba(0,0,0,.9); display:grid; place-items:center; padding:12px; animation:fadeIn .2s; }
+  .adbox { width:min(560px,100%); background:var(--bg1); border:1px solid var(--acc); border-radius:16px; overflow:hidden; box-shadow:var(--glow); animation:popIn .3s cubic-bezier(.2,1.2,.4,1); }
+  .adhead { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--bg0); } .adhead b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .adtag { background:#ffcb47; color:#000; font-weight:800; font-size:12px; padding:1px 7px; border-radius:5px; }
+  .adstage { background:#000; display:grid; place-items:center; min-height:200px; max-height:55vh; } .adstage img, .adstage video { max-width:100%; max-height:55vh; }
+  .adbar { height:6px; background:var(--bg0); } .adfill { height:100%; width:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .25s linear; }
+  .adfoot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; }
+  .adwin { text-align:center; padding:26px 14px; } .adwin .rw-pts { font-size:46px; }
+  .confetti-c { position:fixed; inset:0; pointer-events:none; z-index:160; width:100%; height:100%; }
+  .lb-row { display:flex; align-items:center; gap:10px; padding:7px 4px; border-top:1px solid var(--line); } .lb-row.me { background:color-mix(in srgb, var(--acc) 14%, transparent); border-radius:8px; }
+  .lb-rank { width:28px; text-align:center; font-weight:800; }
+  .chip { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; border:1px solid var(--line); margin-left:6px; } .chip.bad { border-color:#ff3b5c; color:#ff8da0; } .chip.warn { border-color:#ffb000; color:#ffd27a; } .chip.ok { border-color:#3ddc84; color:#8dffb8; }
+  .adm-list { max-height:38vh; overflow-y:auto; } .adm-form { display:grid; gap:8px; } .adm-form .two { margin:0; }
+  .keybox { word-break:break-all; font:12px/1.4 monospace; background:var(--bg0); border:1px dashed var(--acc); border-radius:8px; padding:8px; }
 </style>
 
 <script>
@@ -684,6 +722,7 @@ $('af').onsubmit = e => {
   const name = $('u').value.trim(), pass = $('p').value;
   if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) return fail('Username: 3 to 20 letters, numbers or underscores.');
   if (pass.length < 6) return fail('Password must be at least 6 characters.');
+  if (mode === 'signup' && ['admin', 'administrator', 'moderator', 'support', 'porch', 'porchbot', 'owner', 'system'].indexOf(name.toLowerCase()) >= 0) return fail('That username is reserved.');
   remember = $('rem').checked;
   // Remove any previous account's saved session immediately when this login
   // should not be remembered. A stale session must never restore another user.
@@ -991,6 +1030,8 @@ function openSettings() {
     <h4>Text style</h4><label>Font<select id="sfont"><option value="default">Default (Rajdhani)</option><option value="pixel">Pixel</option><option value="terminal">Retro terminal</option><option value="classic">Classic serif</option><option value="elegant">Elegant (Cinzel)</option><option value="rounded">Rounded</option><option value="hand">Handwriting</option><option value="comic">Comic</option><option value="mono">Monospace</option><option value="silk">Pixel 2 (Silkscreen)</option><option value="typewriter">Typewriter</option><option value="script">Script (Lobster)</option><option value="scifi">Sci-fi</option><option value="bubble">Bubble</option><option value="gothic">Gothic</option><option value="bangers">Comic book</option></select></label>
     <label class="chk"><input type="checkbox" id="sfx"> Animated theme effects (snow, stars, code rain, fireflies…)</label>
     <label class="chk"><input type="checkbox" id="sgm"> Gaming mode (fullscreen, sideways on phones)</label>
+    <h4>Calls (advanced)</h4><p class="mut">Only needed if calls will not connect on mobile data. Paste a TURN server from a provider such as metered.ca.</p>
+    <label>TURN server address<input id="sturl" placeholder="turn:example.com:443" autocomplete="off"></label><div class="two"><input id="stuser" placeholder="Username" autocomplete="off"><input id="stpass" placeholder="Password" autocomplete="off"></div>
     <h4>My account</h4><p class="mut">Signed in as <b>${ME.alias}</b></p><button class="btn" id="editprofile" type="button">Edit profile picture & banner</button>
     <label>Status <select id="sst"><option value="online">Online</option><option value="idle">Idle</option><option value="dnd">Do not disturb</option><option value="invisible">Invisible</option></select></label>
     <label>About me <input id="sab" maxlength="60" placeholder="Playing Elden Ring…"></label>
@@ -1018,6 +1059,7 @@ function openSettings() {
   q('#sfont').value = prefs.font || 'default'; q('#sfont').onchange = e => { prefs.font = e.target.value; savePrefs(); };
   q('#sfx').checked = prefs.fx !== false; q('#sfx').onchange = e => { prefs.fx = e.target.checked; savePrefs(); };
   q('#sgm').checked = !!prefs.gaming; q('#sgm').onchange = e => gamingMode(e.target.checked);
+  { const tn = prefs.turn || {}; q('#sturl').value = tn.url || ''; q('#stuser').value = tn.user || ''; q('#stpass').value = tn.pass || ''; const sv = () => { prefs.turn = { url: q('#sturl').value.trim(), user: q('#stuser').value.trim(), pass: q('#stpass').value.trim() }; ls.set('porch_prefs', prefs); }; ['#sturl', '#stuser', '#stpass'].forEach(i => q(i).onchange = sv); }
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
@@ -1368,11 +1410,12 @@ async function ingest(c, m) {
     let data;
     if (c.kind === 'g') { if (typeof v !== 'object' || v.t !== m.t || v.ts !== m.ts || v.img !== m.img || v.vm !== m.vm || v.am !== m.am) return; data = v; }
     else { data = await SEA.decrypt(v, c.secret); if (!data || typeof data.t !== 'string') return; }   // only the two friends can read it
+    if (typeof isBlockedMsg === 'function' && isBlockedMsg(m.pub, Number(data.ts) || Date.now())) return;   // banned or suspended by an admin
     const have = m.cid && c.cids.get(m.cid);
     if (have) { have.pending = false; have.failed = false; if (data.ts) have.ts = data.ts; if (typeof data.t==='string') have.t = data.t; if(data.img)have.img=data.img; if(data.vm)have.vm=data.vm; if(data.am)have.am=data.am; }
     else {
       const mine = m.pub === ME.pub;
-      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), w: data.w, pub: m.pub, img: data.img, vm: data.vm, am: data.am, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
+      const item = { cid: m.cid, t: data.t, ts: Number(data.ts) || Number(m.ts) || Date.now(), w: data.w, fresh: Date.now() - (Number(data.w) || Number(data.ts) || 0) < 20000, pub: m.pub, img: data.img, vm: data.vm, am: data.am, a: c.kind === 'g' ? String(m.a || '').slice(0, 20) : (mine ? ME.alias : c.name) };
       if (item.cid) c.cids.set(item.cid, item);
       c.list.push(item);
       if (item.ts > (c.maxts || 0) && item.ts < Date.now() + 864e5) c.maxts = item.ts;
@@ -1699,15 +1742,15 @@ function draw() { if (drawQueued) return; drawQueued = true; requestAnimationFra
 function drawNow() {
   if (!cur) return;
   cur.list.sort((a, b) => a.ts - b.ts || String(a.cid).localeCompare(String(b.cid)));
-  const box = $('msgs'); const stick = box.dataset.cid !== cur.id || box.scrollHeight - box.scrollTop - box.clientHeight < 90, keep = box.scrollTop; box.dataset.cid = cur.id; box.innerHTML = '';
+  const box = $('msgs'); const switched = box.dataset.cid !== cur.id; const stick = switched || box.scrollHeight - box.scrollTop - box.clientHeight < 90, keep = box.scrollTop; box.dataset.cid = cur.id; box.innerHTML = '';
   const shown = cur.list.slice(-200);
   if (!shown.length) box.appendChild(h('div', 'empty', cur.kind === 'bot' ? 'Porch Bot is ready. Type /help to get started.' : (cur.kind === 'g' ? 'Welcome to #' + cur.name.toLowerCase() + '. Be the first to say something.'
     : 'This is the beginning of your direct message history with ' + cur.name + '. Only you two can read it.' + (cur.mutual ? '' : ' You are not friends yet. Tap their name and choose Add friend.'))));
   shown.forEach(m => {
     const mine = m.pub === ME.pub, ment = !mine && mentions(m.t);
-    const r = h('div', 'msg' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (m.pending ? ' pending' : ''));
+    const r = h('div', 'msg' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (m.pending ? ' pending' : '') + (m.fresh ? ' pop' : '')); m.fresh = false;
     const av=avatar(m.a,'',m.pub); if(m.pub!=='porch-bot'){av.style.cursor='pointer';av.onclick=()=>showProfile(m.pub,m.a,mine);} r.appendChild(av);
-    const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a);
+    const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a + roleBadge(m.pub));
     if(m.pub!=='porch-bot')nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
     hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not sent… ' : 'sending… ') : (m.sending ? 'sent · saving… ' : (m.failed ? 'history not saved · ' : ''))) + new Date(m.w || m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
@@ -1729,7 +1772,7 @@ function drawNow() {
     if(cur.kind!=='bot' && !m.deleted && !m.pending){ const reacts=h('div','msg-reactions'); ['👍','❤️','😂','🔥','🎉'].forEach(em=>{const rb=h('button','',em);rb.type='button';rb.onclick=()=>toggleChatReaction(cur,m.cid,em);reacts.appendChild(rb);}); b.appendChild(reacts); watchChatReactions(cur,m.cid,reacts); }
     r.appendChild(b); box.appendChild(r);
   });
-  box.scrollTop = stick ? box.scrollHeight : keep;
+  if (stick) { if (switched) box.scrollTop = box.scrollHeight; else box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }); } else box.scrollTop = keep;
 }
 
 
@@ -1784,6 +1827,8 @@ $('send').onsubmit = async e => {
   e.preventDefault();
   let t = $('txt').value.trim(); const now = Date.now();
   if ((!t && !pend) || now - last < 400 || !cur) return;
+  if (typeof blockedSelf === 'function' && blockedSelf()) { say('Your account is restricted by an admin.'); return; }
+  if (t && t[0] === '/' && await adminCmd(t)) { $('txt').value = ''; last = now; return; }
   if(t && !safeChatAllowed(t))return;
   last = now; $('txt').value = ''; t = slash(t);
   const c = cur;
@@ -1794,7 +1839,7 @@ $('send').onsubmit = async e => {
   if (a && a.img) body.img = a.img;
   if (a && a.video) { const n = Math.ceil(a.video.length / 60000); body.vm = cid + '|' + n; c.vdone[cid] = a.video; }
   if (a && a.audio) body.am = cid + '|' + Math.ceil(a.audio.length / 60000);
-  const item = { cid, t, ts, w: now, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm, am: body.am };
+  const item = { cid, t, ts, w: now, fresh: true, pub: ME.pub, a: ME.alias, pending: true, img: body.img, vm: body.vm, am: body.am };
   c.cids.set(cid, item); c.list.push(item); draw(); persistConv(c);
   try {
     let msg;
@@ -2012,7 +2057,7 @@ gun.on('auth', () => {
   gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); if(!window.__profPub){ window.__profPub=1; setTimeout(()=>publishMyProfile(d),1500); } } });
   watchProfileMqtt(ME.pub);
   listen(callInbox(ME.pub), onCallInbox);
-  frInit(); acctInit(); setIcons();
+  frInit(); acctInit(); setIcons(); adminInit(); rewardsInit();
   document.addEventListener('click', () => { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }, { once: true });
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
@@ -2885,12 +2930,13 @@ async function acctApply(rec) {
     const old = acctDir[b.pub]; if (old && old.ts >= b.ts) return;
     acctDir[b.pub] = { pub: b.pub, a: String(b.a).slice(0, 20), ep: b.ep, ts: b.ts }; if (b.ep) epCache[b.pub] = b.ep;
     ['friends', 'out', 'inc'].forEach(k => { const e = FR[k][b.pub]; if (e && (!e.a || e.a === 'Friend')) { e.a = acctDir[b.pub].a; } });
-    clearTimeout(acctTimer); acctTimer = setTimeout(() => { if (ME) { renderTabs(); renderReqs(); } }, 400);
+    clearTimeout(acctTimer); acctTimer = setTimeout(() => { if (ME) { renderTabs(); renderReqs(); } }, 400); if (typeof adminRecomputeSoon === 'function') adminRecomputeSoon();
   } catch (e) {}
 }
 function acctFind(name) { const n = String(name || '').toLowerCase(), e = Object.values(acctDir).find(x => x.a.toLowerCase() === n); return e ? e.pub : null; }
 function nameOf(pub, fb) { return (acctDir[pub] && acctDir[pub].a) || (members[pub] && members[pub].a) || (FR.friends[pub] && FR.friends[pub].a) || fb || 'User'; }
 function acctInit() {
+  acctDir[ME.pub] = { pub: ME.pub, a: ME.alias, ep: ME.pair.epub, ts: Date.now() };
   publishAccount(); setInterval(publishAccount, 120000);
   listenHistory('porch-v1/acct/', acctApply);
   try { gun.get('porch-v3-accts').map().on(r => { if (r && r.sig) acctApply(r); }); } catch (e) {}
@@ -2915,7 +2961,7 @@ function renderAllMembers() {
   if (list.dataset.sig === sig) return; list.dataset.sig = sig; list.innerHTML = '';
   const row = (m, offline) => {
     const r = h('button', 'mrow'), d = h('div');
-    d.appendChild(h('b', '', m.a + (m.pub === ME.pub ? ' (you)' : '') + (FR.friends[m.pub] ? ' ★' : '')));
+    d.appendChild(h('b', '', m.a + roleBadge(m.pub) + (m.pub === ME.pub ? ' (you)' : '') + (FR.friends[m.pub] ? ' ★' : '') + (modState(m.pub) ? ' ⛔' : '')));
     d.appendChild(h('small', '', offline ? 'Offline · last seen ' + ago(m.seen) : (m.ab || STAT[m.st] || 'Online')));
     r.appendChild(avatar(m.a, offline ? '' : m.st, m.pub)); r.appendChild(d); if (offline) r.style.opacity = .62;
     r.onclick = () => showProfile(m.pub, m.a, m.pub === ME.pub); return r;
@@ -3023,6 +3069,7 @@ async function frOnRec(rec) {
     frSave(); getEp(o).then(ep => ep && (FR.friends[o] || FR.out[o]) && openFriend(o, nameOf(o, 'Friend'), ep)).catch(() => {}); return;
   }
   if (b.to !== ME.pub) return;
+  if (isBlockedMsg(b.from, Number(b.ts) || Date.now())) return;
   const p = b.from, a = String(b.a || 'Friend').slice(0, 20); if (b.ep) epCache[p] = b.ep;
   if (b.k === 'req') {
     if (FR.friends[p]) { publishFr(p, 'acc'); return; }                        // they lost their copy: confirm again
@@ -3255,7 +3302,7 @@ async function onCallInbox(d) {
     if (FR.friends[d.from] || FR.inc[d.from] || FR.out[d.from]) await openFriend(d.from, nameOf(d.from, d.name), null).catch(() => {});
     if (!convs['f:' + d.from]) return;
   }
-  if (prefs.status === 'dnd') { shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
+  if (prefs.status === 'dnd' || isBlockedMsg(d.from, Date.now())) { shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
   call = { id: d.id, peer: d.from, name: String(d.name || 'Friend').slice(0, 20), role: 'callee', offer: d.sdp, video: !!d.video, queued: [], muted: false };
   listen(callTop(d.id), onCallMsg);
   callBox('in', d.video ? 'Incoming video call…' : 'Incoming voice call…'); ringStart(); notify('📞 ' + call.name + ' is calling', 'Open Porch to answer');
@@ -3270,6 +3317,421 @@ async function acceptVoiceCall(withVideo) {
     const ans = await call.pc.createAnswer(); await call.pc.setLocalDescription(ans);
     shout(callTop(call.id), { k: 'answer', from: ME.pub, sdp: ans.sdp });
   } catch (e) { callError(e); }
+}
+
+
+// ================= Calls: more reliable connection (fixes accept → no sound / no video) =================
+const gatherDone = (pc, ms) => new Promise(res => {
+  if (pc.iceGatheringState === 'complete') return res();
+  let t; const done = () => { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', chk); res(); };
+  const chk = () => { if (pc.iceGatheringState === 'complete') done(); };
+  t = setTimeout(done, ms); pc.addEventListener('icegatheringstatechange', chk);
+});
+function iceConfig() {
+  const cfg = JSON.parse(JSON.stringify(CALL_ICE)), t = prefs.turn;
+  if (t && t.url) cfg.iceServers.push({ urls: t.url.split(',').map(x => x.trim()).filter(Boolean), username: t.user || undefined, credential: t.pass || undefined });
+  return cfg;
+}
+async function callPrepare(withVideo) {
+  call.pc = new RTCPeerConnection(iceConfig()); call.cands = [];
+  let stream;
+  try { stream = await callMedia(!!withVideo); }
+  catch (e) { if (withVideo) { stream = await callMedia(false); say(e && e.name === 'NotAllowedError' ? 'Camera is blocked, so you joined with voice only.' : 'No camera found, so you joined with voice only.'); } else throw e; }
+  call.stream = stream;
+  const vt = stream.getVideoTracks()[0]; if (vt) { call.camTrack = vt; call.camOn = true; }
+  if (call.role === 'caller') {                                        // the caller decides the shape of the call
+    stream.getTracks().forEach(t => { const snd = call.pc.addTrack(t, stream); if (t.kind === 'video') call.vsender = snd; });
+    if (!call.vsender) call.vsender = call.pc.addTransceiver('video', { direction: 'sendrecv', streams: [stream] }).sender;
+  }
+  call.pc.ontrack = e => {
+    const st = e.streams[0] || call.remote || new MediaStream(); if (!e.streams[0]) st.addTrack(e.track);
+    call.remote = st; if (call.rv) { call.rv.srcObject = st; call.rv.play().catch(() => {}); }
+    e.track.onmute = e.track.onunmute = e.track.onended = updateCallUI; updateCallUI();
+  };
+  const id = call.id;
+  call.pc.onicecandidate = e => { if (e.candidate) { const c = e.candidate.toJSON(); call.cands.push(c); shout(callTop(id), { k: 'ice', from: ME.pub, c }); } };
+  call.pc.onconnectionstatechange = () => {
+    const st = call && call.pc && call.pc.connectionState;
+    if (st === 'connected') callConnected();
+    else if (st === 'failed') { say('The call could not connect. Your network may be blocking calls. You can add a TURN server in Settings.'); endVoiceCall(); }
+    else if (st === 'disconnected' && call) { clearTimeout(call.dc); call.dc = setTimeout(() => { if (call && call.pc && call.pc.connectionState !== 'connected') endVoiceCall(); }, 9000); }
+  };
+  listen(callTop(id), onCallMsg); updateCallUI();
+}
+async function calleeAttach() {                                         // use the m-lines the caller offered, so our voice, camera and screen actually travel
+  const pc = call.pc, jobs = [];
+  pc.getTransceivers().forEach(tr => {
+    const kind = tr.receiver && tr.receiver.track && tr.receiver.track.kind;
+    if (kind === 'audio') { const t = call.stream.getAudioTracks()[0]; tr.direction = 'sendrecv'; if (t) jobs.push(tr.sender.replaceTrack(t)); try { tr.sender.setStreams(call.stream); } catch (e) {} }
+    else if (kind === 'video') { call.vsender = tr.sender; tr.direction = 'sendrecv'; if (call.camTrack) jobs.push(tr.sender.replaceTrack(call.camTrack)); try { tr.sender.setStreams(call.stream); } catch (e) {} }
+  });
+  await Promise.all(jobs);
+}
+async function onCallMsg(d) {
+  if (!call || !d || d.from === ME.pub) return;
+  try {
+    if (d.k === 'answer' && call.role === 'caller' && call.pc && !call.pc.remoteDescription) { clearInterval(call.ringIv); callBox('live', 'Connecting…'); await call.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); await flushIce(); }
+    else if (d.k === 'ready' && call.role === 'caller') { (call.cands || []).forEach(c => shout(callTop(call.id), { k: 'ice', from: ME.pub, c })); }
+    else if (d.k === 'ice' && d.c) { if (call.pc && call.pc.remoteDescription) { try { await call.pc.addIceCandidate(d.c); } catch (e) {} } else call.queued.push(d.c); }
+    else if (d.k === 'end') { say('Call ended.'); callCleanup(); }
+    else if (d.k === 'decline') { say(call.name + ' declined the call.'); callCleanup(); }
+    else if (d.k === 'busy') { say(call.name + ' is busy right now.'); callCleanup(); }
+  } catch (e) {}
+}
+async function startCall(video) {
+  if (!cur || cur.kind !== 'f' || !ME) return;
+  if (call) return say('You are already in a call.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) return say('Calls are not supported in this browser.');
+  const id = randomToken(10);
+  call = { id, peer: cur.pub, name: cur.name, role: 'caller', video: !!video, queued: [], muted: false };
+  callBox('out', video ? 'Starting video call…' : 'Calling…');
+  try {
+    await callPrepare(!!video);
+    const offer = await call.pc.createOffer(); await call.pc.setLocalDescription(offer);
+    await gatherDone(call.pc, 2500); if (!call || call.id !== id) return;   // ring with the full offer, candidates included
+    const sig = await SEA.sign({ id, to: cur.pub, ts: Date.now() }, ME.pair), peer = cur.pub;
+    const ring = { k: 'ring', id, from: ME.pub, name: ME.alias, sdp: call.pc.localDescription.sdp, sig, video: !!video };
+    shout(callInbox(peer), ring);
+    let n = 0; call.ringIv = setInterval(() => { if (!call || call.id !== id) return clearInterval(call && call.ringIv); if (++n > 10) { say('No answer.'); endVoiceCall(); return; } shout(callInbox(peer), ring); }, 4000);
+  } catch (e) { callError(e); }
+}
+async function acceptVoiceCall(withVideo) {
+  if (!call || call.role !== 'callee' || call.pc) return;
+  ringStop(); clearTimeout(call.expire); callBox('live', 'Connecting…');
+  if (call.rv) call.rv.play().catch(() => {});                        // unlock sound while the tap is fresh (phones)
+  try {
+    await callPrepare(withVideo === true);
+    shout(callTop(call.id), { k: 'ready', from: ME.pub });             // tell the caller to resend its network candidates
+    await call.pc.setRemoteDescription({ type: 'offer', sdp: call.offer });
+    await calleeAttach(); await flushIce();
+    const ans = await call.pc.createAnswer(); await call.pc.setLocalDescription(ans);
+    await gatherDone(call.pc, 2500); if (!call) return;
+    shout(callTop(call.id), { k: 'answer', from: ME.pub, sdp: call.pc.localDescription.sdp });
+    setTimeout(() => { if (call && call.pc && call.pc.connectionState !== 'connected') shout(callTop(call.id), { k: 'answer', from: ME.pub, sdp: call.pc.localDescription.sdp }); }, 4000);
+  } catch (e) { callError(e); }
+}
+
+// ================= Admin and moderation =================
+// To lock the owner for good: after Ownerbaasim logs in once, open the 🛡 Admin panel, copy the line it shows and
+// replace the next line with it. Until then the one account named Ownerbaasim is treated as the owner.
+const OWNER_PUBS = [];
+const OWNER_NAME = 'ownerbaasim';
+const GRANTS_RAW = {}, ADMIN_SET = new Set(), MODRAW = {}, MOD = {}, MODLOG = [];
+let adminTimer, lockT;
+function ownerPubs() { if (OWNER_PUBS.length) return OWNER_PUBS; const c = Object.values(acctDir).filter(a => String(a.a).toLowerCase() === OWNER_NAME); return c.length === 1 ? [c[0].pub] : []; }
+const isOwner = p => ownerPubs().indexOf(p) >= 0;
+const isAdmin = p => isOwner(p) || ADMIN_SET.has(p);
+const roleBadge = p => isOwner(p) ? ' 👑' : isAdmin(p) ? ' 🛡' : '';
+function modState(pub) { const m = MOD[pub]; if (!m) return null; if (m.k === 'suspend' && Date.now() >= m.until) return null; return m; }
+function isBlockedMsg(pub, ts) { const m = MOD[pub]; if (!m || ts < m.ts) return false; return m.k === 'ban' || (m.k === 'suspend' && ts < m.until); }
+const blockedSelf = () => ME && modState(ME.pub);
+function adminRecomputeSoon() { clearTimeout(adminTimer); adminTimer = setTimeout(adminRecompute, 300); }
+function adminRecompute() {
+  ADMIN_SET.clear();
+  Object.values(GRANTS_RAW).forEach(g => { if (g.b.k === 'grant' && isOwner(g.signer)) ADMIN_SET.add(g.b.target); });
+  Object.keys(MOD).forEach(k => delete MOD[k]);
+  Object.keys(MODRAW).forEach(t => { const { b, signer } = MODRAW[t]; const ok = isAdmin(signer) && !isOwner(t) && !(isAdmin(t) && !isOwner(signer)); if (ok && b.k !== 'clear') MOD[t] = b; });
+  if (!ME) return; modEnforce();
+  const ab = $('adminBtn'); if (ab) ab.hidden = !isAdmin(ME.pub);
+  renderTabs(); if (cur) draw();
+}
+async function grantApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try { const b = await SEA.verify(rec.sig, rec.p); if (!b || b.by !== rec.p || !b.target) return; const old = GRANTS_RAW[b.target]; if (old && old.b.ts >= b.ts) return; GRANTS_RAW[b.target] = { b, signer: rec.p }; adminRecomputeSoon(); } catch (e) {}
+}
+async function modApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try { const b = await SEA.verify(rec.sig, rec.p); if (!b || b.by !== rec.p || !b.target || !b.k) return; const old = MODRAW[b.target]; if (old && old.b.ts >= b.ts) return; MODRAW[b.target] = { b, signer: rec.p }; adminRecomputeSoon(); } catch (e) {}
+}
+async function publishGrant(target, kind) {
+  if (!isOwner(ME.pub)) throw new Error('Only the owner can make or remove admins.');
+  if (isOwner(target)) throw new Error('That is the owner already.');
+  const sig = await SEA.sign({ k: kind, target, by: ME.pub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+  shout('porch-v1/admins/' + h53(target), rec, true); try { gun.get('porch-v3-admins').get(h53(target)).put(rec); } catch (e) {}
+  await grantApply(rec); adminRecompute();
+}
+async function modAct(kind, target, o) {
+  o = o || {};
+  if (!isAdmin(ME.pub)) throw new Error('Only admins can do that.');
+  if (!target || target === ME.pub) throw new Error('You cannot do that to yourself.');
+  if (isOwner(target)) throw new Error('The owner cannot be banned or suspended.');
+  if (isAdmin(target) && !isOwner(ME.pub)) throw new Error('Only the owner can act on another admin.');
+  const sig = await SEA.sign({ k: kind, target, until: o.until || 0, reason: String(o.reason || '').slice(0, 120), by: ME.pub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+  shout('porch-v1/mod/' + h53(target), rec, true); try { gun.get('porch-v3-mod').get(h53(target)).put(rec); } catch (e) {}
+  await modApply(rec); adminRecompute();
+}
+function modEnforce() {
+  if (!ME) return; const m = modState(ME.pub); let el = $('lockscr');
+  if (!m) { if (el) el.remove(); return; }
+  if (!el) { el = h('div', 'lockscr'); el.id = 'lockscr'; document.body.appendChild(el); }
+  el.innerHTML = ''; const card = h('div', 'lockcard');
+  card.appendChild(h('h2', '', m.k === 'ban' ? '🚫 Account banned' : '⏸ Account suspended'));
+  card.appendChild(h('p', '', m.k === 'ban' ? 'An admin banned this account.' : 'An admin suspended this account until ' + new Date(m.until).toLocaleString() + '.'));
+  if (m.reason) card.appendChild(h('p', 'mut', 'Reason: ' + m.reason));
+  const lo = h('button', 'btn', 'Log out'); lo.type = 'button'; lo.onclick = logout; card.appendChild(lo); el.appendChild(card);
+  clearTimeout(lockT); if (m.k === 'suspend') lockT = setTimeout(modEnforce, Math.max(1000, m.until - Date.now() + 500));
+}
+function parseDur(t) { const m = /^(\d+)\s*(m|min|h|hr|d|day|days|w)?$/i.exec(String(t || '').trim()); if (!m) return 0; const n = +m[1], u = (m[2] || 'm')[0].toLowerCase(); return n * (u === 'm' ? 6e4 : u === 'h' ? 36e5 : u === 'd' ? 864e5 : 6048e5); }
+const fmtDur = ms => ms >= 864e5 ? Math.round(ms / 864e5) + ' day(s)' : ms >= 36e5 ? Math.round(ms / 36e5) + ' hour(s)' : Math.max(1, Math.round(ms / 6e4)) + ' minute(s)';
+function userByName(n) {
+  n = String(n || '').replace(/^@/, '').trim(); if (!n) throw new Error('Tell me which user, like /ban name.');
+  const pub = acctFind(n) || Object.keys(members).find(k => members[k].a && members[k].a.toLowerCase() === n.toLowerCase());
+  if (!pub) throw new Error('I do not know a user called "' + n + '". They must have logged in with this version.'); return pub;
+}
+async function adminCmd(t) {
+  const m = /^\/(ban|unban|suspend|unsuspend|admin|admins|points|mods|whois)\b\s*(.*)$/i.exec(t); if (!m) return false;
+  const cmd = m[1].toLowerCase(), rest = m[2].trim();
+  if (!isAdmin(ME.pub)) { say('Only admins can use /' + cmd + '.'); return true; }
+  try {
+    if (cmd === 'ban') { const [n, ...r] = rest.split(/\s+/); const p = userByName(n); await modAct('ban', p, { reason: r.join(' ') }); say('🔨 Banned ' + nameOf(p, n) + '.'); }
+    else if (cmd === 'unban' || cmd === 'unsuspend') { const p = userByName(rest.split(/\s+/)[0]); await modAct('clear', p); say('✅ Lifted the restriction on ' + nameOf(p, rest) + '.'); }
+    else if (cmd === 'suspend') { const a = rest.split(/\s+/), p = userByName(a[0]), d = parseDur(a[1]); if (!d) throw new Error('Use /suspend name 30m (or 2h, 3d, 1w) and an optional reason.'); await modAct('suspend', p, { until: Date.now() + d, reason: a.slice(2).join(' ') }); say('⏸ Suspended ' + nameOf(p, a[0]) + ' for ' + fmtDur(d) + '.'); }
+    else if (cmd === 'admin') {
+      const a = rest.split(/\s+/); if (!rest) { openAdmin('users'); return true; }
+      if (a[0].toLowerCase() === 'add') { const p = userByName(a[1]); await publishGrant(p, 'grant'); say('🛡 ' + nameOf(p, a[1]) + ' is now an admin.'); }
+      else if (a[0].toLowerCase() === 'remove') { const p = userByName(a[1]); await publishGrant(p, 'revoke'); say(nameOf(p, a[1]) + ' is no longer an admin.'); }
+      else if (a[0].toLowerCase() === 'list') openAdmin('admins');
+      else throw new Error('Use /admin add name, /admin remove name, or /admin list.');
+    }
+    else if (cmd === 'admins') openAdmin('admins');
+    else if (cmd === 'mods') openAdmin('log');
+    else if (cmd === 'points') { const a = rest.split(/\s+/), p = userByName(a[0]), v = parseInt(a[1], 10); if (!(v >= 0)) throw new Error('Use /points name 500.'); await adminSetPoints(p, v); say('🎁 Set ' + nameOf(p, a[0]) + ' to ' + v + ' points.'); }
+    else if (cmd === 'whois') { const p = userByName(rest.split(/\s+/)[0]), st = modState(p); say(nameOf(p, rest) + ' · ' + (isOwner(p) ? 'owner' : isAdmin(p) ? 'admin' : 'member') + ' · ' + (st ? (st.k === 'ban' ? 'banned' : 'suspended until ' + new Date(st.until).toLocaleString()) : 'in good standing') + ' · ' + ((PTSDIR[p] && PTSDIR[p].total) || 0) + ' points'); }
+  } catch (e) { say(e.message || 'That did not work.'); }
+  return true;
+}
+
+// ================= Rewards: watch ads, earn points =================
+const ADS_RAW = {}, PTSDIR = {}, PTSADJ = {}, DAILY_CAP = 20;
+const LEVELS = [[0, 'Rookie', '🪵'], [100, 'Bronze', '🥉'], [500, 'Silver', '🥈'], [1500, 'Gold', '🥇'], [5000, 'Diamond', '💎'], [15000, 'Legend', '👑']];
+let PTS = { total: 0, n: 0, last: {}, day: '', today: 0, adjTs: 0 };
+const ptsKey = () => 'porch_pts_' + (ME ? ME.pub : 'x');
+function levelOf(total) { let i = 0; LEVELS.forEach((l, k) => { if (total >= l[0]) i = k; }); const nx = LEVELS[i + 1]; return { name: LEVELS[i][1], icon: LEVELS[i][2], next: nx ? nx[0] : null, base: LEVELS[i][0] }; }
+function ptsLoad() { PTS = Object.assign({ total: 0, n: 0, last: {}, day: '', today: 0, adjTs: 0 }, ls.get(ptsKey(), {})); }
+function ptsSave() { ls.set(ptsKey(), PTS); refreshRewardsBtn(); }
+async function publishPoints() {
+  if (!ME) return;
+  try { const sig = await SEA.sign({ pub: ME.pub, a: ME.alias, total: PTS.total, n: PTS.n, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig }; shout('porch-v1/pts/' + h53(ME.pub), rec, true); gun.get('porch-v3-pts').get(h53(ME.pub)).put(rec); } catch (e) {}
+}
+async function ptsApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try {
+    const b = await SEA.verify(rec.sig, rec.p); if (!b || b.pub !== rec.p) return;
+    const old = PTSDIR[b.pub]; if (old && old.ts >= b.ts) return; PTSDIR[b.pub] = { pub: b.pub, a: String(b.a || '').slice(0, 20), total: Math.max(0, Number(b.total) || 0), n: Number(b.n) || 0, ts: b.ts };
+    if (ME && b.pub === ME.pub && b.total > PTS.total && b.ts > (PTS.adjTs || 0)) { PTS.total = b.total; PTS.n = Math.max(PTS.n, b.n || 0); ptsSave(); }     // new device: get your points back
+    if ($('lbl')) renderLeaderboard();
+  } catch (e) {}
+}
+async function ptsAdjApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try {
+    const b = await SEA.verify(rec.sig, rec.p); if (!b || b.by !== rec.p || !b.target) return;
+    const old = PTSADJ[b.target]; if (old && old.b.ts >= b.ts) return; PTSADJ[b.target] = { b, signer: rec.p };
+    if (ME && b.target === ME.pub && isAdmin(rec.p) && b.ts > (PTS.adjTs || 0)) { PTS.total = Math.max(0, Number(b.total) || 0); PTS.adjTs = b.ts; ptsSave(); publishPoints(); say('An admin set your points to ' + PTS.total + '.'); }
+  } catch (e) {}
+}
+async function adminSetPoints(target, total) {
+  if (!isAdmin(ME.pub)) throw new Error('Only admins can do that.');
+  const sig = await SEA.sign({ target, total, by: ME.pub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+  shout('porch-v1/ptsadj/' + h53(target), rec, true); try { gun.get('porch-v3-ptsadj').get(h53(target)).put(rec); } catch (e) {}
+  await ptsAdjApply(rec); if (PTSDIR[target]) PTSDIR[target].total = total;
+}
+const okMedia = ad => ad && ((ad.kind === 'image' && /^data:image\/(jpeg|png|webp|gif);base64,/.test(ad.media)) || (ad.kind === 'video' && (/^data:video\/(mp4|webm);base64,/.test(ad.media) || /^https:\/\//.test(ad.media))));
+async function adApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try { const b = await SEA.verify(rec.sig, rec.p); if (!b || !b.id || b.by !== rec.p) return; const old = ADS_RAW[b.id]; if (old && old.ad.ts >= b.ts) return; ADS_RAW[b.id] = { ad: b, signer: rec.p }; if ($('rwlist')) renderRewards(); } catch (e) {}
+}
+const adList = () => Object.values(ADS_RAW).filter(x => isAdmin(x.signer) && !x.ad.del && x.ad.on !== false && okMedia(x.ad)).map(x => x.ad).sort((a, b) => b.ts - a.ts);
+async function publishAd(ad) {
+  const sig = await SEA.sign(ad, ME.pair), rec = { p: ME.pub, sig };
+  shout('porch-v1/ads/' + ad.id, rec, true); try { gun.get('porch-v3-ads').get(ad.id).put(rec); } catch (e) {}
+  await adApply(rec);
+}
+function adStatus(ad) {
+  const day = new Date().toDateString(); if (PTS.day !== day) { PTS.day = day; PTS.today = 0; }
+  if (PTS.today >= DAILY_CAP) return { blocked: true, msg: 'You reached today\'s limit of ' + DAILY_CAP + ' ads. Come back tomorrow!' };
+  const rem = (PTS.last[ad.id] || 0) + (ad.cool || 600) * 1000 - Date.now();
+  if (rem > 0) return { blocked: true, msg: 'Available again in ' + (rem > 6e4 ? Math.ceil(rem / 6e4) + ' min' : Math.ceil(rem / 1000) + ' s') + '.', rem };
+  return { blocked: false };
+}
+function countUp(el, from, to) { const t0 = performance.now(), dur = 900; const f = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function confetti() {
+  const cv = document.createElement('canvas'); cv.className = 'confetti-c'; cv.width = innerWidth; cv.height = innerHeight; document.body.appendChild(cv);
+  const x = cv.getContext('2d'), cols = ['#ffcb47', '#ff5fa2', '#5fe7ff', '#7dffb2', '#a78bfa'], P = Array.from({ length: 110 }, () => ({ x: innerWidth / 2, y: innerHeight * .45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 13 - 3, r: 3 + Math.random() * 5, c: cols[Math.floor(Math.random() * 5)], a: Math.random() * 6 }));
+  let f = 0; (function tick() { x.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); }); if (++f < 110) requestAnimationFrame(tick); else cv.remove(); })();
+}
+function watchAd(ad) {
+  const st = adStatus(ad); if (st.blocked) return say(st.msg);
+  const ov = h('div', 'adov'); ov.id = 'adplayer';
+  ov.innerHTML = '<div class="adbox"><div class="adhead"><span class="adtag">AD</span><b id="adt"></b><button class="x" id="adx" type="button">✕</button></div><div class="adstage" id="ads"></div><div class="adbar"><div class="adfill" id="adf"></div></div><div class="adfoot"><span id="adl"></span><button class="btn" id="adlink" type="button" hidden>Open link</button></div></div>';
+  document.body.appendChild(ov); const q = i => ov.querySelector(i);
+  q('#adt').textContent = ad.title; const stage = q('#ads'); let media = null;
+  if (ad.kind === 'image') { media = document.createElement('img'); media.src = ad.media; media.alt = ad.title; }
+  else { media = document.createElement('video'); media.src = ad.media; media.autoplay = true; media.playsInline = true; media.setAttribute('playsinline', ''); media.loop = true; media.play().catch(() => { media.muted = true; media.play().catch(() => {}); }); }
+  stage.appendChild(media);
+  if (ad.link && /^https:\/\//.test(ad.link)) { const lk = q('#adlink'); lk.hidden = false; lk.onclick = () => window.open(ad.link, '_blank', 'noopener'); }
+  let elapsed = 0, done = false; const total = Math.max(3, ad.secs || 15);
+  const close = () => { done = true; clearInterval(iv); ov.remove(); };
+  q('#adx').onclick = () => { if (!done && elapsed < total) say('Ad closed. No points this time.'); close(); };
+  const iv = setInterval(() => {
+    if (done) return;
+    const playing = !document.hidden && (ad.kind === 'image' || !media.paused);
+    if (playing) elapsed += .25;
+    q('#adf').style.width = Math.min(100, elapsed / total * 100) + '%';
+    q('#adl').textContent = playing ? (elapsed >= total ? 'Done!' : 'Reward in ' + Math.ceil(total - elapsed) + 's') : 'Paused. Keep this tab open to earn.';
+    if (elapsed >= total) {
+      done = true; clearInterval(iv); const before = PTS.total;
+      PTS.total += ad.pts; PTS.n++; PTS.last[ad.id] = Date.now(); const day = new Date().toDateString(); if (PTS.day !== day) { PTS.day = day; PTS.today = 0; } PTS.today++; ptsSave(); publishPoints();
+      const box = ov.querySelector('.adbox'); box.innerHTML = '<div class="adwin"><div>🎉 You earned</div><div class="rw-pts" id="adp">+0</div><p class="mut">points · total <b id="adtot"></b></p><button class="btn" id="adok" type="button" style="background:var(--acc);color:#000;font-weight:800">Nice!</button></div>';
+      const pe = box.querySelector('#adp'); countUp({ set textContent(v) { pe.textContent = '+' + v; } }, 0, ad.pts); countUp(box.querySelector('#adtot'), before, PTS.total); confetti();
+      box.querySelector('#adok').onclick = () => { ov.remove(); if ($('rwlist')) renderRewards(); };
+      try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    }
+  }, 250);
+}
+function refreshRewardsBtn() { const b = $('rewardsBtn'); if (b) b.querySelector('.nm').textContent = 'Rewards · ' + PTS.total + ' pts'; }
+function renderLeaderboard() {
+  const box = $('lbl'); if (!box) return; box.innerHTML = '';
+  const rows = Object.values(PTSDIR).map(r => Object.assign({}, r, { total: (PTSADJ[r.pub] && isAdmin(PTSADJ[r.pub].signer) && PTSADJ[r.pub].b.ts >= r.ts) ? PTSADJ[r.pub].b.total : r.total })).filter(r => r.total > 0 && !modState(r.pub) || (ME && r.pub === ME.pub));
+  if (ME && !rows.find(r => r.pub === ME.pub)) rows.push({ pub: ME.pub, a: ME.alias, total: PTS.total });
+  rows.sort((a, b) => b.total - a.total).slice(0, 25).forEach((r, i) => {
+    const row = h('div', 'lb-row' + (ME && r.pub === ME.pub ? ' me' : '')); row.appendChild(h('span', 'lb-rank', i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1)));
+    row.appendChild(avatar(nameOf(r.pub, r.a), '', r.pub)); const d = h('div', 'sv-info'); d.appendChild(h('b', '', nameOf(r.pub, r.a) + roleBadge(r.pub))); d.appendChild(h('small', '', levelOf(r.total).icon + ' ' + levelOf(r.total).name)); row.appendChild(d); row.appendChild(h('b', '', r.total + ' pts')); box.appendChild(row);
+  });
+  if (!box.children.length) box.appendChild(h('p', 'mut', 'Nobody has earned points yet. Be the first!'));
+}
+let rwTab = 'earn';
+function renderRewards() {
+  const m = $('modal'), box = m.querySelector('#rwbody'); if (!box) return;
+  m.querySelectorAll('.ftabs button').forEach(b => b.classList.toggle('on', b.dataset.t === rwTab));
+  box.innerHTML = '';
+  if (rwTab === 'board') { const l = h('div'); l.id = 'lbl'; box.appendChild(l); renderLeaderboard(); return; }
+  const lv = levelOf(PTS.total), top = h('div', 'rw-top'); const left = h('div'); left.style.flex = '1';
+  const pts = h('div', 'rw-pts', String(PTS.total)); left.appendChild(pts); left.appendChild(h('div', 'rw-lvl', lv.icon + ' ' + lv.name + (lv.next ? ' · ' + (lv.next - PTS.total) + ' to next level' : ' · max level')));
+  const mt = h('div', 'rw-meter'), fill = h('i'); fill.style.width = (lv.next ? Math.min(100, (PTS.total - lv.base) / (lv.next - lv.base) * 100) : 100) + '%'; mt.appendChild(fill); left.appendChild(mt); top.appendChild(left); box.appendChild(top);
+  box.appendChild(h('p', 'mut', 'Watch a short ad to earn points. Today: ' + Math.min(PTS.today, DAILY_CAP) + ' / ' + DAILY_CAP + ' ads.'));
+  const list = h('div'); list.id = 'rwlist'; box.appendChild(list);
+  const ads = adList();
+  if (!ads.length) list.appendChild(h('p', 'mut', 'No ads right now. Check back soon!'));
+  ads.forEach(ad => {
+    const st = adStatus(ad), c = h('div', 'ad-card'), th = h('div', 'ad-thumb');
+    if (ad.kind === 'image') { const im = h('img'); im.src = ad.media; im.alt = ''; th.appendChild(im); } else th.textContent = '▶';
+    const d = h('div', 'sv-info'); d.appendChild(h('b', '', ad.title)); d.appendChild(h('small', '', '+' + ad.pts + ' points · ' + ad.secs + ' seconds')); if (st.blocked) d.appendChild(h('small', '', st.msg));
+    const b = h('button', 'jbtn' + (st.blocked ? ' sec2' : ''), st.blocked ? 'Wait' : 'Watch'); b.type = 'button'; b.disabled = !!st.blocked; b.onclick = () => { $('modal').hidden = true; watchAd(ad); };
+    c.appendChild(th); c.appendChild(d); c.appendChild(b); list.appendChild(c);
+  });
+}
+function openRewards(tab) {
+  rwTab = tab || 'earn';
+  const b = serverModal('REWARDS', '<div class="ftabs"><button type="button" data-t="earn">Earn points</button><button type="button" data-t="board">Leaderboard</button></div><div id="rwbody"></div>');
+  b.querySelectorAll('.ftabs button').forEach(x => x.onclick = () => { rwTab = x.dataset.t; renderRewards(); });
+  renderRewards();
+}
+function rewardsInit() {
+  ptsLoad();
+  listenHistory('porch-v1/ads/', adApply); listenHistory('porch-v1/pts/', ptsApply); listenHistory('porch-v1/ptsadj/', ptsAdjApply);
+  try {
+    gun.get('porch-v3-ads').map().on(r => { if (r && r.sig) adApply(r); }); gun.get('porch-v3-pts').map().on(r => { if (r && r.sig) ptsApply(r); }); gun.get('porch-v3-ptsadj').map().on(r => { if (r && r.sig) ptsAdjApply(r); });
+  } catch (e) {}
+  if (!$('rewardsBtn')) {
+    const rb = h('button', 'ch friendsbtn'); rb.id = 'rewardsBtn'; rb.type = 'button'; rb.appendChild(h('span', 'hash', '🎁')); rb.appendChild(h('span', 'nm', 'Rewards')); rb.onclick = () => { closeDrawers(); openRewards(); };
+    const fb = $('friendsBtn'); if (fb) fb.after(rb);
+    const ri = h('button', 'ri'); ri.id = 'rewardRail'; ri.type = 'button'; ri.title = 'Rewards'; ri.textContent = '🎁'; ri.style.marginTop = '0'; ri.onclick = () => openRewards(); const rs = $('rset'); if (rs) rs.before(ri);
+  }
+  refreshRewardsBtn(); setTimeout(publishPoints, 5000);
+}
+
+// ================= Admin panel =================
+function adminInit() {
+  listenHistory('porch-v1/admins/', grantApply); listenHistory('porch-v1/mod/', modApply);
+  try { gun.get('porch-v3-admins').map().on(r => { if (r && r.sig) grantApply(r); }); gun.get('porch-v3-mod').map().on(r => { if (r && r.sig) modApply(r); }); } catch (e) {}
+  if (!$('adminBtn')) { const ab = h('button', 'ri'); ab.id = 'adminBtn'; ab.type = 'button'; ab.title = 'Admin panel'; ab.textContent = '🛡'; ab.style.marginTop = '0'; ab.hidden = true; ab.onclick = () => openAdmin('users'); const rs = $('rset'); if (rs) rs.before(ab); }
+  adminRecompute();
+}
+let admTab = 'users';
+function allUsers() {
+  const m = new Map(); Object.values(acctDir).forEach(a => m.set(a.pub, { pub: a.pub, a: a.a }));
+  Object.entries(members).forEach(([p, x]) => { if (!m.has(p)) m.set(p, { pub: p, a: x.a }); }); return [...m.values()].filter(u => u.pub !== ME.pub).sort((a, b) => a.a.localeCompare(b.a));
+}
+function statusChip(pub) { const s = modState(pub); if (!s) return isOwner(pub) ? '<span class="chip ok">owner</span>' : isAdmin(pub) ? '<span class="chip ok">admin</span>' : ''; return s.k === 'ban' ? '<span class="chip bad">banned</span>' : '<span class="chip warn">suspended · ' + sx(ago(s.until).replace(' ago', '')) + '</span>'; }
+function openAdmin(tab) {
+  if (!ME || !isAdmin(ME.pub)) return say('Admins only.');
+  admTab = tab || 'users';
+  const b = serverModal('ADMIN PANEL', '<p class="mut" id="admwho"></p><div class="ftabs"><button type="button" data-t="users">Users</button><button type="button" data-t="admins">Admins</button><button type="button" data-t="ads">Ads</button><button type="button" data-t="points">Points</button><button type="button" data-t="log">Log</button></div><div id="admbody"></div>');
+  b.querySelector('#admwho').textContent = isOwner(ME.pub) ? '👑 You are the owner.' : '🛡 You are an admin.';
+  b.querySelectorAll('.ftabs button').forEach(x => x.onclick = () => { admTab = x.dataset.t; drawAdmin(b); });
+  drawAdmin(b);
+}
+function drawAdmin(b) {
+  const box = b.querySelector('#admbody'); b.querySelectorAll('.ftabs button').forEach(x => x.classList.toggle('on', x.dataset.t === admTab)); box.innerHTML = '';
+  const err = h('p', 'err'); err.style.minHeight = '1.2em';
+  const guard = fn => async () => { err.textContent = ''; try { await fn(); } catch (e) { err.textContent = e.message || 'That did not work.'; } };
+  if (admTab === 'users') {
+    box.innerHTML = '<div class="addrow"><input id="aq" placeholder="Search users…" autocomplete="off"></div><div class="addrow" style="margin-top:6px"><input id="ar" placeholder="Reason (optional)" maxlength="120"><select id="ad" style="margin:0;width:auto"><option value="900000">15 min</option><option value="3600000">1 hour</option><option value="86400000">1 day</option><option value="604800000">7 days</option><option value="2592000000">30 days</option></select></div><div class="adm-list" id="aul"></div>';
+    box.appendChild(err);
+    const q = box.querySelector('#aq'), list = box.querySelector('#aul');
+    const draw = () => {
+      const t = q.value.trim().toLowerCase(); list.innerHTML = '';
+      allUsers().filter(u => !t || u.a.toLowerCase().indexOf(t) >= 0).slice(0, 80).forEach(u => {
+        const r = h('div', 'sv-row'), nm = h('span'); nm.textContent = u.a; nm.insertAdjacentHTML('beforeend', ' ' + statusChip(u.pub)); r.appendChild(nm);
+        const protectedU = isOwner(u.pub) || (isAdmin(u.pub) && !isOwner(ME.pub));
+        if (!protectedU) {
+          const act = (txt, cls, fn) => { const x = h('button', cls || '', txt); x.type = 'button'; x.onclick = guard(async () => { await fn(); draw(); }); r.appendChild(x); };
+          if (modState(u.pub)) act('Lift', '', () => modAct('clear', u.pub));
+          else { act('Suspend', '', () => modAct('suspend', u.pub, { until: Date.now() + Number(box.querySelector('#ad').value), reason: box.querySelector('#ar').value })); act('Ban', 'bad', () => modAct('ban', u.pub, { reason: box.querySelector('#ar').value })); }
+        }
+        list.appendChild(r);
+      });
+      if (!list.children.length) list.appendChild(h('p', 'mut', 'No users found. People appear after they log in with this version.'));
+    };
+    q.oninput = draw; draw();
+  } else if (admTab === 'admins') {
+    const owner = isOwner(ME.pub);
+    if (owner && !OWNER_PUBS.length) {
+      box.appendChild(h('p', 'mut', 'Lock the owner so nobody else can ever become owner: copy this line and replace the line  const OWNER_PUBS = [];  in the file.'));
+      const kb = h('div', 'keybox', "const OWNER_PUBS = ['" + ME.pub + "'];"); box.appendChild(kb);
+      const cp = h('button', 'btn', 'Copy line'); cp.type = 'button'; cp.onclick = () => navigator.clipboard && navigator.clipboard.writeText(kb.textContent).then(() => say('Copied!')).catch(() => say('Select the line and copy it.')); box.appendChild(cp);
+    }
+    box.appendChild(h('h4', '', 'Admins')); const list = h('div', 'adm-list'); box.appendChild(list);
+    const draw = () => {
+      list.innerHTML = ''; const ids = [...new Set(ownerPubs().concat([...ADMIN_SET]))];
+      ids.forEach(p => { const r = h('div', 'sv-row'), nm = h('span'); nm.textContent = nameOf(p, 'User'); nm.insertAdjacentHTML('beforeend', ' ' + statusChip(p)); r.appendChild(nm); if (owner && !isOwner(p)) { const x = h('button', 'bad', 'Remove'); x.type = 'button'; x.onclick = guard(async () => { await publishGrant(p, 'revoke'); draw(); }); r.appendChild(x); } list.appendChild(r); });
+      if (!ids.length) list.appendChild(h('p', 'mut', 'No owner found yet. Ownerbaasim must log in once with this version.'));
+    }; draw();
+    if (owner) { const row = h('div', 'addrow'); row.style.marginTop = '10px'; const inp = h('input'); inp.placeholder = 'Username to make admin'; inp.style.margin = 0; const go = h('button', '', 'Make admin'); go.type = 'button'; go.onclick = guard(async () => { await publishGrant(userByName(inp.value), 'grant'); inp.value = ''; draw(); }); row.appendChild(inp); row.appendChild(go); box.appendChild(row); } else box.appendChild(h('p', 'mut', 'Only the owner can make or remove admins.'));
+    box.appendChild(err);
+    box.appendChild(h('p', 'mut', 'Commands (type in any chat): /ban name reason · /unban name · /suspend name 30m reason · /unsuspend name · /admin add name · /admin remove name · /admin list · /points name 500 · /whois name · /mods'));
+  } else if (admTab === 'ads') {
+    box.innerHTML = '<div class="adm-form"><label>Title<input id="atl" maxlength="40" placeholder="Ad title"></label><div class="two"><label>Reward (points)<input id="apt" type="number" min="1" max="500" value="25"></label><label>Watch time (seconds)<input id="asc" type="number" min="5" max="60" value="15"></label></div><div class="two"><label>Cooldown (minutes)<input id="acl" type="number" min="0" max="1440" value="10"></label><label>Link (optional, https)<input id="alk" placeholder="https://…"></label></div><label>Picture or short video (video up to 500 KB)<input id="amf" type="file" accept="image/*,video/mp4,video/webm"></label><label>…or a direct video link (https, .mp4 or .webm)<input id="amu" placeholder="https://example.com/ad.mp4"></label><button class="btn" id="apub" type="button" style="background:var(--acc);color:#000;font-weight:800">Publish ad</button></div><h4>Published ads</h4><div class="adm-list" id="aal"></div>';
+    box.appendChild(err); const q = i => box.querySelector(i), list = q('#aal');
+    const draw = () => {
+      list.innerHTML = '';
+      Object.values(ADS_RAW).filter(x => isAdmin(x.signer) && !x.ad.del).sort((a, c) => c.ad.ts - a.ad.ts).forEach(x => {
+        const ad = x.ad, r = h('div', 'sv-row'), nm = h('span'); nm.textContent = ad.title + ' · ' + ad.pts + ' pts'; nm.insertAdjacentHTML('beforeend', ad.on === false ? ' <span class="chip warn">paused</span>' : ' <span class="chip ok">live</span>'); r.appendChild(nm);
+        const pz = h('button', '', ad.on === false ? 'Resume' : 'Pause'); pz.type = 'button'; pz.onclick = guard(async () => { await publishAd(Object.assign({}, ad, { on: ad.on === false, ts: Date.now(), by: ME.pub })); draw(); }); r.appendChild(pz);
+        const dl = h('button', 'bad', 'Delete'); dl.type = 'button'; dl.onclick = guard(async () => { await publishAd({ id: ad.id, title: ad.title, del: true, ts: Date.now(), by: ME.pub }); draw(); }); r.appendChild(dl); list.appendChild(r);
+      });
+      if (!list.children.length) list.appendChild(h('p', 'mut', 'No ads yet.'));
+    }; draw();
+    q('#apub').onclick = guard(async () => {
+      const title = q('#atl').value.trim(); if (title.length < 2) throw new Error('Give the ad a title.');
+      const f = q('#amf').files[0], url = q('#amu').value.trim(); let kind, media;
+      if (f) { if (f.type.indexOf('image/') === 0) { kind = 'image'; media = await shrink(f); } else if (f.type.indexOf('video/') === 0) { if (f.size > 500000) throw new Error('That video is too big for an upload (500 KB max). Use a direct video link instead.'); kind = 'video'; media = await readURL(f); } else throw new Error('Pick a picture or a short video.'); }
+      else if (/^https:\/\/\S+$/.test(url)) { kind = 'video'; media = url; } else throw new Error('Add a picture or video, or paste a direct https video link.');
+      const link = q('#alk').value.trim(); if (link && !/^https:\/\//.test(link)) throw new Error('The link must start with https://');
+      const ad = { id: randomToken(6), title, kind, media, link, pts: Math.min(500, Math.max(1, parseInt(q('#apt').value, 10) || 25)), secs: Math.min(60, Math.max(5, parseInt(q('#asc').value, 10) || 15)), cool: Math.min(1440, Math.max(0, parseInt(q('#acl').value, 10) || 10)) * 60, on: true, ts: Date.now(), by: ME.pub };
+      await publishAd(ad); q('#atl').value = ''; q('#amf').value = ''; q('#amu').value = ''; err.style.color = '#8dffb8'; err.textContent = 'Published ✓'; draw();
+    });
+  } else if (admTab === 'points') {
+    box.innerHTML = '<p class="mut">Set a user\'s points (for example to fix cheating or give a prize).</p><div class="addrow"><input id="pun" placeholder="Username" autocomplete="off"><input id="ppv" type="number" min="0" placeholder="Points" style="max-width:110px"><button type="button" id="pgo2">Set</button></div>'; box.appendChild(err);
+    box.querySelector('#pgo2').onclick = guard(async () => { const p = userByName(box.querySelector('#pun').value), v = parseInt(box.querySelector('#ppv').value, 10); if (!(v >= 0)) throw new Error('Enter a number of points.'); await adminSetPoints(p, v); err.style.color = '#8dffb8'; err.textContent = '✓ ' + nameOf(p, '') + ' now has ' + v + ' points.'; });
+  } else {
+    const rows = [];
+    Object.values(MODRAW).forEach(x => rows.push({ ts: x.b.ts, t: (x.b.k === 'ban' ? '🔨 ' : x.b.k === 'suspend' ? '⏸ ' : '✅ ') + nameOf(x.signer, 'Admin') + (x.b.k === 'clear' ? ' lifted the restriction on ' : x.b.k === 'ban' ? ' banned ' : ' suspended ') + nameOf(x.b.target, 'a user') + (x.b.reason ? ' (' + x.b.reason + ')' : '') }));
+    Object.values(GRANTS_RAW).forEach(x => rows.push({ ts: x.b.ts, t: '🛡 ' + nameOf(x.signer, 'Owner') + (x.b.k === 'grant' ? ' made ' : ' removed admin from ') + nameOf(x.b.target, 'a user') + (x.b.k === 'grant' ? ' an admin' : '') }));
+    rows.sort((a, c) => c.ts - a.ts).slice(0, 60).forEach(r => { const d = h('div', 'sv-row'); d.appendChild(h('span', '', r.t)); d.appendChild(h('small', '', ago(r.ts))); box.appendChild(d); });
+    if (!rows.length) box.appendChild(h('p', 'mut', 'Nothing has happened yet.'));
+  }
 }
 
 $('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
