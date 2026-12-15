@@ -569,6 +569,34 @@
   .chip { display:inline-block; font-size:12px; padding:0 8px; border-radius:999px; border:1px solid var(--line); margin-left:6px; } .chip.bad { border-color:#ff3b5c; color:#ff8da0; } .chip.warn { border-color:#ffb000; color:#ffd27a; } .chip.ok { border-color:#3ddc84; color:#8dffb8; }
   .adm-list { max-height:38vh; overflow-y:auto; } .adm-form { display:grid; gap:8px; } .adm-form .two { margin:0; }
   .keybox { word-break:break-all; font:12px/1.4 monospace; background:var(--bg0); border:1px dashed var(--acc); border-radius:8px; padding:8px; }
+
+  /* ===== profile designer: frames, name styles, effects ===== */
+  @property --a { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+  @keyframes frspin { to { --a:360deg; } } @keyframes glitchf { 0% { filter:hue-rotate(0); } 50% { filter:hue-rotate(90deg) brightness(1.3); } 100% { filter:hue-rotate(0); } }
+  .dotw[class*="fr-"]::before { content:''; position:absolute; inset:-4px; z-index:0; clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%); animation:frspin 3s linear infinite; }
+  .dotw[class*="fr-"] .av { position:relative; z-index:1; }
+  .fr-neon::before { background:conic-gradient(from var(--a),var(--acc),var(--acc2),var(--acc)); filter:drop-shadow(0 0 5px var(--acc2)); }
+  .fr-rainbow::before { background:conic-gradient(from var(--a),#f33,#fa3,#ff3,#3f6,#3cf,#a6f,#f33); }
+  .fr-fire::before { background:conic-gradient(from var(--a),#ff3b00,#ffb000,#ff3b00,#ffdd55,#ff3b00); animation-duration:1.4s; filter:drop-shadow(0 0 6px #ff6a00); }
+  .fr-ice::before { background:conic-gradient(from var(--a),#bff,#4cc9ff,#fff,#4cc9ff,#bff); }
+  .fr-gold::before { background:conic-gradient(from var(--a),#ffd700,#fff4b0,#b8860b,#ffd700); animation-duration:5s; filter:drop-shadow(0 0 4px #ffd700); }
+  .fr-glitch::before { background:linear-gradient(90deg,#ff00c8,#00f0ff); animation:glitchf .7s steps(2) infinite; }
+  @keyframes nshine { to { background-position:200% 0; } } @keyframes nflick { 0%,100% { opacity:1; } 45% { opacity:.7; } 50% { opacity:1; } 52% { opacity:.55; } }
+  .ns-shimmer, .ns-rainbow, .ns-fire { -webkit-background-clip:text; background-clip:text; color:transparent !important; -webkit-text-fill-color:transparent; background-size:200% 100%; animation:nshine 3s linear infinite; }
+  .ns-shimmer { background-image:linear-gradient(90deg,var(--ink),var(--acc2),var(--ink)); } .ns-rainbow { background-image:linear-gradient(90deg,#f33,#fa3,#ff3,#3f6,#3cf,#a6f,#f33); animation-duration:4s; }
+  .ns-fire { background-image:linear-gradient(90deg,#ff3b00,#ffd000,#ff3b00); animation-duration:2s; }
+  .ns-neon { color:var(--acc2) !important; text-shadow:0 0 6px var(--acc2), 0 0 14px var(--acc); animation:nflick 3s infinite; }
+  .ns-glitch { text-shadow:1.5px 0 #ff00c8, -1.5px 0 #00f0ff; animation:nflick 1.6s infinite; }
+  .pfx { position:absolute; left:0; right:0; top:0; height:150px; overflow:hidden; pointer-events:none; z-index:3; }
+  .pfx span { position:absolute; top:0; opacity:0; animation:pfxUp 6s linear infinite; } .pfx[data-k=snow] span { animation-name:pfxDown; } .pfx[data-k=stars] span, .pfx[data-k=sparkles] span { animation-name:pfxTwinkle; }
+  @keyframes pfxUp { 0% { transform:translateY(160px) scale(.6); opacity:0; } 15% { opacity:.95; } 100% { transform:translateY(-30px) scale(1.1); opacity:0; } }
+  @keyframes pfxDown { 0% { transform:translateY(-20px); opacity:0; } 15% { opacity:.95; } 100% { transform:translateY(160px) rotate(180deg); opacity:0; } }
+  @keyframes pfxTwinkle { 0%,100% { opacity:0; transform:scale(.4); } 50% { opacity:1; transform:scale(1.2) rotate(20deg); } }
+  .pv-card { position:relative; border:1px solid var(--acc); border-radius:14px; overflow:hidden; background:var(--bg0); margin-bottom:10px; }
+  .pv-banner { height:84px; background:linear-gradient(120deg,var(--acc),var(--acc2)) center/cover; } .pv-body { display:flex; align-items:center; gap:12px; padding:10px 14px 14px; margin-top:-26px; position:relative; z-index:2; } .pv-body .av { width:60px; height:60px; font-size:24px; }
+  .opts { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px; } .opts button { border:1px solid var(--line); background:var(--bg0); border-radius:999px; padding:4px 12px; font-size:14px; } .opts button.on { background:var(--acc); color:#000; border-color:var(--acc); } .opts button.lock { opacity:.85; border-style:dashed; }
+  .plus-hero { text-align:center; padding:16px; border-radius:14px; background:linear-gradient(135deg,#3b1a6e,#0b3a52); border:1px solid var(--acc2); box-shadow:var(--glow); } .plus-hero h3 { margin:0 0 4px; font:800 24px Orbitron, sans-serif; background:linear-gradient(90deg,#ffd700,#ff7bd5,#5fe7ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .plus-hero ul { text-align:left; margin:10px auto; max-width:360px; padding-left:20px; } .shop-h { margin:14px 0 4px; font:800 13px Rajdhani, sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--acc2); }
 </style>
 
 <script>
@@ -915,6 +943,7 @@ function onUp() { if (ME && profileCache[ME.pub] && typeof profileCache[ME.pub] 
 
 function avatar(name, st, pub) {
   const w = h('div', 'dotw'), a = h('div', 'av', (name || '?').charAt(0).toUpperCase());
+  { const ds = pub && typeof DES !== 'undefined' && DES[pub]; if (ds && ds.frame) w.classList.add('fr-' + ds.frame); }
   const prof = pub && profileCache[pub];
   if (prof && prof.pic) {
     // Do not leave the fallback initial on top of the uploaded picture.
@@ -929,7 +958,7 @@ function avatar(name, st, pub) {
   // Subscribe to the public profile so updates from other users reach this device.
   if (pub && pub !== (ME && ME.pub) && !profileCache['watching:' + pub]) {
     porchTrackSoul('~' + pub);
-    watchProfileMqtt(pub);
+    watchProfileMqtt(pub); watchDesign(pub);
     profileCache['watching:' + pub] = true;
     gun.get('~' + pub).get('porch').get('profile').on(d => {
       if (!d || typeof d !== 'object') return;
@@ -1030,6 +1059,7 @@ function openSettings() {
     <h4>Text style</h4><label>Font<select id="sfont"><option value="default">Default (Rajdhani)</option><option value="pixel">Pixel</option><option value="terminal">Retro terminal</option><option value="classic">Classic serif</option><option value="elegant">Elegant (Cinzel)</option><option value="rounded">Rounded</option><option value="hand">Handwriting</option><option value="comic">Comic</option><option value="mono">Monospace</option><option value="silk">Pixel 2 (Silkscreen)</option><option value="typewriter">Typewriter</option><option value="script">Script (Lobster)</option><option value="scifi">Sci-fi</option><option value="bubble">Bubble</option><option value="gothic">Gothic</option><option value="bangers">Comic book</option></select></label>
     <label class="chk"><input type="checkbox" id="sfx"> Animated theme effects (snow, stars, code rain, fireflies…)</label>
     <label class="chk"><input type="checkbox" id="sgm"> Gaming mode (fullscreen, sideways on phones)</label>
+    <h4>Profile style</h4><button class="btn" id="sdes" type="button">🎨 Open profile designer</button>
     <h4>Calls (advanced)</h4><p class="mut">Only needed if calls will not connect on mobile data. Paste a TURN server from a provider such as metered.ca.</p>
     <label>TURN server address<input id="sturl" placeholder="turn:example.com:443" autocomplete="off"></label><div class="two"><input id="stuser" placeholder="Username" autocomplete="off"><input id="stpass" placeholder="Password" autocomplete="off"></div>
     <h4>My account</h4><p class="mut">Signed in as <b>${ME.alias}</b></p><button class="btn" id="editprofile" type="button">Edit profile picture & banner</button>
@@ -1043,9 +1073,9 @@ function openSettings() {
   m.appendChild(b);
   const t = b.querySelector('#thm');
   Object.entries(THEMES).forEach(([k, v]) => {
-    const x = h('button', k === prefs.theme ? 'on' : '', v[0]); x.type = 'button';
+    const x = h('button', k === prefs.theme ? 'on' : '', (canTheme(k) ? '' : '🔒 ') + v[0]); x.type = 'button';
     const sw = h('i'); sw.style.background = 'linear-gradient(90deg,' + v[1] + ',' + v[2] + ')'; x.prepend(sw);
-    x.onclick = () => { prefs.theme = k; savePrefs(); t.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); };
+    x.onclick = () => { if (!canTheme(k)) { $('modal').hidden = true; openRewards('shop'); say('That theme costs ' + PRICES.theme + ' points (free with Porch Plus).'); return; } prefs.theme = k; savePrefs(); t.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); };
     t.appendChild(x);
   });
   const q = id => b.querySelector(id);
@@ -1060,6 +1090,7 @@ function openSettings() {
   q('#sfx').checked = prefs.fx !== false; q('#sfx').onchange = e => { prefs.fx = e.target.checked; savePrefs(); };
   q('#sgm').checked = !!prefs.gaming; q('#sgm').onchange = e => gamingMode(e.target.checked);
   { const tn = prefs.turn || {}; q('#sturl').value = tn.url || ''; q('#stuser').value = tn.user || ''; q('#stpass').value = tn.pass || ''; const sv = () => { prefs.turn = { url: q('#sturl').value.trim(), user: q('#stuser').value.trim(), pass: q('#stpass').value.trim() }; ls.set('porch_prefs', prefs); }; ['#sturl', '#stuser', '#stpass'].forEach(i => q(i).onchange = sv); }
+  q('#sdes').onclick = () => openDesigner();
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
@@ -1125,7 +1156,7 @@ async function showProfile(pub, alias, mine=false) {
     af.onclick=async()=>{af.disabled=true;af.textContent='Sending…';try{const r=await sendFriendRequest(pub,alias);af.textContent=r==='friends'?'✓ Friends':'Request sent ✓';}catch(err){af.disabled=false;af.textContent='Add friend';say(err.message||'Could not send the request.');}};
     row.appendChild(af); b.appendChild(row);
   }
-  m.appendChild(b);
+  m.appendChild(b); watchDesign(pub); cardDesign(b, info, pub); setTimeout(() => { if (b.isConnected) cardDesign(b, info, pub); }, 1800);
   loadProfile(pub).then(profile=>{
     if(m.hidden || !b.isConnected)return;
     bio.textContent=profile.about||'No profile bio yet.';
@@ -1187,6 +1218,7 @@ function editProfile() {
         if(!f)return null;
         if(f.size>10*1024*1024)throw Error('Each image must be 10 MB or smaller.');
         if(f.type==='image/gif'){
+          if(!canUse(kind==='pic'?'gif:gifpfp':'gif:gifbanner'))throw Error('Animated GIFs for your '+(kind==='pic'?'profile picture':'banner')+' cost '+PRICES.gif+' points, or come free with Porch Plus. Open 🎁 Rewards → Shop.');
           const lim=kind==='pic'?300000:600000;
           if(f.size>lim)throw Error('That GIF is too big to share ('+Math.round(f.size/1000)+' KB). Profile picture GIFs can be up to 300 KB and banner GIFs up to 600 KB. A normal JPG or PNG of any size works.');
           return await readURL(f);
@@ -1398,6 +1430,14 @@ async function ingest(c, m) {
     if (!v) return;
     if (v.deleted === true && v.cid === m.cid) {
       const prior = c.cids.get(m.cid);
+      if (v.admin === true) {                                           // an admin removed this message
+        const tpub = prior ? prior.pub : v.target;
+        if (c.kind !== 'g' || !tpub || !adminMayDelete(m.pub, tpub)) { if (c.kind === 'g' && !isAdmin(m.pub) && PEND_DEL.length < 300) PEND_DEL.push([c, m]); return; }
+        const nm = prior ? prior.a : nameOf(tpub, 'User'), dts = Number(v.ts) || Date.now();
+        if (prior) { prior.deleted = true; prior.t = ''; prior.img = ''; prior.vm = ''; } else c.cids.set(m.cid, { cid: m.cid, pub: tpub, a: nm, ts: dts, deleted: true });
+        c.list = c.list.filter(x => x.cid !== m.cid); c.list.push({ cid: m.cid, pub: tpub, a: nm, ts: dts, deleted: true });
+        persistConv(c); renderTabs(); if (c === cur) draw(); return;
+      }
       if (prior && prior.pub !== m.pub) return;
       if (prior) { prior.deleted = true; prior.t = ''; prior.img = ''; prior.vm = ''; }
       else c.cids.set(m.cid, {cid:m.cid,pub:m.pub,a:c.kind==='g'?(m.a||'User'):(m.pub===ME.pub?ME.alias:c.name),ts:Number(v.ts)||Date.now(),deleted:true});
@@ -1750,11 +1790,12 @@ function drawNow() {
     const mine = m.pub === ME.pub, ment = !mine && mentions(m.t);
     const r = h('div', 'msg' + (mine ? ' mine' : '') + (ment ? ' ment' : '') + (m.pending ? ' pending' : '') + (m.fresh ? ' pop' : '')); m.fresh = false;
     const av=avatar(m.a,'',m.pub); if(m.pub!=='porch-bot'){av.style.cursor='pointer';av.onclick=()=>showProfile(m.pub,m.a,mine);} r.appendChild(av);
-    const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a + roleBadge(m.pub));
+    const b = h('div', 'mb'), hd = h('div', 'mh2'), nm = h('button', 'nm2', m.a + roleBadge(m.pub)); styleName(nm, m.pub);
     if(m.pub!=='porch-bot')nm.onclick = () => showProfile(m.pub,m.a,mine);
     hd.appendChild(nm);
     hd.appendChild(h('time', '', (m.pending ? (m.failed ? 'not sent… ' : 'sending… ') : (m.sending ? 'sent · saving… ' : (m.failed ? 'history not saved · ' : ''))) + new Date(m.w || m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
-    if (mine && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg','Delete'); del.type='button'; del.title='Delete this message'; let armedDel=false; del.onclick=()=>{ if(!armedDel){ armedDel=true; del.textContent='Sure?'; setTimeout(()=>{armedDel=false; del.textContent='Delete';},2500); return; } deleteChatMessage(cur,m); }; hd.appendChild(del); }
+    const adm = !mine && canAdminDelete(m);
+    if ((mine || adm) && cur.kind!=='bot' && !m.pending && !m.deleted) { const del=h('button','delete-msg',adm?'Delete 🛡':'Delete'); del.type='button'; del.title='Delete this message'; let armedDel=false; del.onclick=()=>{ if(!armedDel){ armedDel=true; del.textContent='Sure?'; setTimeout(()=>{armedDel=false; del.textContent='Delete';},2500); return; } (adm ? adminDeleteMessage : deleteChatMessage)(cur,m); }; hd.appendChild(del); }
     b.appendChild(hd);
     if (m.deleted) b.appendChild(h('p','deleted-note','Message deleted'));
     else if (m.t) b.appendChild(h('p', '', m.t));
@@ -1992,7 +2033,7 @@ function porchBotReply(text, c) {
       case 'quote': return '✨ ' + botPick(BOT_QUOTES);
       case 'calc': case 'math': { if (!arg) return 'Try /calc (12+8)*3 or /calc sqrt(81)+2^3'; const v = botCalc(arg); return v === null ? 'I could not work that out. I understand + - * / % ^ ( ) and sqrt, abs, round, sin, cos, tan, log, ln, pi, e.' : '🧮 ' + arg + ' = ' + v; }
       case 'timer': case 'remind': case 'reminder': { const d = botDur(arg); if (!d) return 'Try /timer 5m or /remind 10m drink water (s = seconds, m = minutes, h = hours, up to 24h). Works while Porch stays open.'; const msg = d.rest || 'Time is up!'; setTimeout(() => { const bc = convs['bot:porch']; if (bc) { botSay(bc, '⏰ ' + (cmd === 'timer' ? 'Timer finished!' : 'Reminder: ' + msg)); ping(); } }, d.ms); return '⏳ Okay! I will ping you in ' + d.label + (d.rest ? ' about: ' + d.rest : '') + '.'; }
-      case 'theme': { if (!arg) return '🎨 Themes: ' + Object.keys(THEMES).join(', ') + '\nUse /theme ocean'; const k = Object.keys(THEMES).find(x => x === arg.toLowerCase() || THEMES[x][0].toLowerCase().startsWith(arg.toLowerCase())); if (!k) return 'No theme called "' + arg + '". Try /theme to see the list.'; prefs.theme = k; savePrefs(); return '🎨 Switched to ' + THEMES[k][0] + '.'; }
+      case 'theme': { if (!arg) return '🎨 Themes: ' + Object.keys(THEMES).join(', ') + '\nUse /theme ocean'; const k = Object.keys(THEMES).find(x => x === arg.toLowerCase() || THEMES[x][0].toLowerCase().startsWith(arg.toLowerCase())); if (!k) return 'No theme called "' + arg + '". Try /theme to see the list.'; if (!canTheme(k)) return '🔒 ' + THEMES[k][0] + ' costs ' + PRICES.theme + ' points (free with Porch Plus). Open 🎁 Rewards → Shop.'; prefs.theme = k; savePrefs(); return '🎨 Switched to ' + THEMES[k][0] + '.'; }
       case 'font': { if (!arg) return '🔤 Fonts: ' + Object.keys(BOT_FONTS).join(', ') + '\nUse /font pixel'; const k = Object.keys(BOT_FONTS).find(x => x === arg.toLowerCase()); if (!k) return 'No font called "' + arg + '". Try /font to see the list.'; prefs.font = k; savePrefs(); return '🔤 Text style set to ' + BOT_FONTS[k] + '.'; }
       case 'status': { const k = arg.toLowerCase(); if (!['online', 'idle', 'dnd', 'invisible'].includes(k)) return 'Use /status online, idle, dnd or invisible. Yours is "' + prefs.status + '".'; prefs.status = k; savePrefs(); return '🟢 Status set to ' + k + '.'; }
       case 'sound': { if (!/^(on|off)$/i.test(arg)) return 'Sounds are ' + (prefs.sound ? 'on' : 'off') + '. Use /sound on or /sound off.'; prefs.sound = /on/i.test(arg); savePrefs(); return '🔔 Notification sounds ' + (prefs.sound ? 'on' : 'off') + '.'; }
@@ -2057,7 +2098,7 @@ gun.on('auth', () => {
   gun.get('~'+ME.pub).get('porch').get('profile').on(d=>{ if(d && typeof d==='object'){ profileCache[ME.pub]=d; renderUser(); if(!window.__profPub){ window.__profPub=1; setTimeout(()=>publishMyProfile(d),1500); } } });
   watchProfileMqtt(ME.pub);
   listen(callInbox(ME.pub), onCallInbox);
-  frInit(); acctInit(); setIcons(); adminInit(); rewardsInit();
+  frInit(); acctInit(); setIcons(); adminInit(); rewardsInit(); shopInit();
   document.addEventListener('click', () => { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }, { once: true });
   // Publish this account's username mapping so future signups can reject it,
   // including attempts that differ only by letter case.
@@ -2445,7 +2486,8 @@ async function deleteChannelMessage(id,channelId,m){if(!m||m.pub!==ME.pub||!conf
 // ================= Voice calls (WebRTC; the ringing and handshake travel over MQTT) =================
 const CALL_ICE = { iceServers: [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
-  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+  { urls: ['stun:stun.cloudflare.com:3478', 'stun:freestun.net:3478'] },
+  { urls: ['turn:freestun.net:3478'], username: 'free', credential: 'free' }
 ], iceCandidatePoolSize: 2 };
 let call = null, ringIv = null; const declinedCalls = new Set();
 const callTop = id => 'porch-v1/call/' + id, callInbox = pub => 'porch-v1/callin/' + h53(pub);
@@ -2962,6 +3004,7 @@ function renderAllMembers() {
   const row = (m, offline) => {
     const r = h('button', 'mrow'), d = h('div');
     d.appendChild(h('b', '', m.a + roleBadge(m.pub) + (m.pub === ME.pub ? ' (you)' : '') + (FR.friends[m.pub] ? ' ★' : '') + (modState(m.pub) ? ' ⛔' : '')));
+    styleName(d.firstChild, m.pub);
     d.appendChild(h('small', '', offline ? 'Offline · last seen ' + ago(m.seen) : (m.ab || STAT[m.st] || 'Online')));
     r.appendChild(avatar(m.a, offline ? '' : m.st, m.pub)); r.appendChild(d); if (offline) r.style.opacity = .62;
     r.onclick = () => showProfile(m.pub, m.a, m.pub === ME.pub); return r;
@@ -3304,7 +3347,7 @@ async function onCallInbox(d) {
   }
   if (prefs.status === 'dnd' || isBlockedMsg(d.from, Date.now())) { shout(callTop(d.id), { k: 'busy', from: ME.pub }); return; }
   call = { id: d.id, peer: d.from, name: String(d.name || 'Friend').slice(0, 20), role: 'callee', offer: d.sdp, video: !!d.video, queued: [], muted: false };
-  listen(callTop(d.id), onCallMsg);
+  listen(callTop(d.id), onCallMsg); shout(callTop(d.id), { k: 'ringing', from: ME.pub });
   callBox('in', d.video ? 'Incoming video call…' : 'Incoming voice call…'); ringStart(); notify('📞 ' + call.name + ' is calling', 'Open Porch to answer');
   call.expire = setTimeout(() => { if (call && !call.pc) { say('Missed call from ' + call.name); declinedCalls.add(call.id); callCleanup(); } }, 45000);
 }
@@ -3333,7 +3376,8 @@ function iceConfig() {
   return cfg;
 }
 async function callPrepare(withVideo) {
-  call.pc = new RTCPeerConnection(iceConfig()); call.cands = [];
+  call.pc = new RTCPeerConnection(await iceConfigAsync()); call.cands = [];
+  call.pc.oniceconnectionstatechange = () => { const k = call && call.pc && call.pc.iceConnectionState; if (k === 'checking' && call.stEl && !call.t0) call.stEl.textContent = 'Connecting… finding a route'; if (k === 'failed') say('No route between you two. The owner can fix this in Admin → Calls (TURN server).'); };
   let stream;
   try { stream = await callMedia(!!withVideo); }
   catch (e) { if (withVideo) { stream = await callMedia(false); say(e && e.name === 'NotAllowedError' ? 'Camera is blocked, so you joined with voice only.' : 'No camera found, so you joined with voice only.'); } else throw e; }
@@ -3371,6 +3415,7 @@ async function onCallMsg(d) {
   if (!call || !d || d.from === ME.pub) return;
   try {
     if (d.k === 'answer' && call.role === 'caller' && call.pc && !call.pc.remoteDescription) { clearInterval(call.ringIv); callBox('live', 'Connecting…'); await call.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); await flushIce(); }
+    else if (d.k === 'ringing' && call.role === 'caller') { call.gotRing = true; if (call.stEl && !call.t0) call.stEl.textContent = 'Ringing…'; }
     else if (d.k === 'ready' && call.role === 'caller') { (call.cands || []).forEach(c => shout(callTop(call.id), { k: 'ice', from: ME.pub, c })); }
     else if (d.k === 'ice' && d.c) { if (call.pc && call.pc.remoteDescription) { try { await call.pc.addIceCandidate(d.c); } catch (e) {} } else call.queued.push(d.c); }
     else if (d.k === 'end') { say('Call ended.'); callCleanup(); }
@@ -3391,7 +3436,8 @@ async function startCall(video) {
     await gatherDone(call.pc, 2500); if (!call || call.id !== id) return;   // ring with the full offer, candidates included
     const sig = await SEA.sign({ id, to: cur.pub, ts: Date.now() }, ME.pair), peer = cur.pub;
     const ring = { k: 'ring', id, from: ME.pub, name: ME.alias, sdp: call.pc.localDescription.sdp, sig, video: !!video };
-    shout(callInbox(peer), ring);
+    shout(callInbox(peer), ring); if (call.stEl) call.stEl.textContent = 'Calling…';
+    setTimeout(() => { if (call && call.id === id && !call.gotRing && !call.t0 && call.stEl) call.stEl.textContent = 'Not reaching them yet… they need Porch open on the latest version.'; }, 12000);
     let n = 0; call.ringIv = setInterval(() => { if (!call || call.id !== id) return clearInterval(call && call.ringIv); if (++n > 10) { say('No answer.'); endVoiceCall(); return; } shout(callInbox(peer), ring); }, 4000);
   } catch (e) { callError(e); }
 }
@@ -3421,7 +3467,6 @@ let adminTimer, lockT;
 function ownerPubs() { if (OWNER_PUBS.length) return OWNER_PUBS; const c = Object.values(acctDir).filter(a => String(a.a).toLowerCase() === OWNER_NAME); return c.length === 1 ? [c[0].pub] : []; }
 const isOwner = p => ownerPubs().indexOf(p) >= 0;
 const isAdmin = p => isOwner(p) || ADMIN_SET.has(p);
-const roleBadge = p => isOwner(p) ? ' 👑' : isAdmin(p) ? ' 🛡' : '';
 function modState(pub) { const m = MOD[pub]; if (!m) return null; if (m.k === 'suspend' && Date.now() >= m.until) return null; return m; }
 function isBlockedMsg(pub, ts) { const m = MOD[pub]; if (!m || ts < m.ts) return false; return m.k === 'ban' || (m.k === 'suspend' && ts < m.until); }
 const blockedSelf = () => ME && modState(ME.pub);
@@ -3433,7 +3478,7 @@ function adminRecompute() {
   Object.keys(MODRAW).forEach(t => { const { b, signer } = MODRAW[t]; const ok = isAdmin(signer) && !isOwner(t) && !(isAdmin(t) && !isOwner(signer)); if (ok && b.k !== 'clear') MOD[t] = b; });
   if (!ME) return; modEnforce();
   const ab = $('adminBtn'); if (ab) ab.hidden = !isAdmin(ME.pub);
-  renderTabs(); if (cur) draw();
+  retryPendDel(); renderTabs(); if (cur) draw();
 }
 async function grantApply(rec) {
   if (!rec || !rec.sig || !rec.p) return;
@@ -3479,7 +3524,7 @@ function userByName(n) {
   if (!pub) throw new Error('I do not know a user called "' + n + '". They must have logged in with this version.'); return pub;
 }
 async function adminCmd(t) {
-  const m = /^\/(ban|unban|suspend|unsuspend|admin|admins|points|mods|whois)\b\s*(.*)$/i.exec(t); if (!m) return false;
+  const m = /^\/(ban|unban|suspend|unsuspend|admin|admins|points|plus|mods|whois)\b\s*(.*)$/i.exec(t); if (!m) return false;
   const cmd = m[1].toLowerCase(), rest = m[2].trim();
   if (!isAdmin(ME.pub)) { say('Only admins can use /' + cmd + '.'); return true; }
   try {
@@ -3496,6 +3541,7 @@ async function adminCmd(t) {
     else if (cmd === 'admins') openAdmin('admins');
     else if (cmd === 'mods') openAdmin('log');
     else if (cmd === 'points') { const a = rest.split(/\s+/), p = userByName(a[0]), v = parseInt(a[1], 10); if (!(v >= 0)) throw new Error('Use /points name 500.'); await adminSetPoints(p, v); say('🎁 Set ' + nameOf(p, a[0]) + ' to ' + v + ' points.'); }
+    else if (cmd === 'plus') { const a = rest.split(/\s+/), op = (a[0] || '').toLowerCase(), p = userByName(a[1]); if (op === 'add') { const days = parseInt(a[2], 10) || 30; await adminGrantPlus(p, days); say('✨ Gave ' + nameOf(p, a[1]) + ' Porch Plus for ' + days + ' days.'); } else if (op === 'remove') { await adminGrantPlus(p, 0); say('Removed Porch Plus from ' + nameOf(p, a[1]) + '.'); } else throw new Error('Use /plus add name 30 or /plus remove name.'); }
     else if (cmd === 'whois') { const p = userByName(rest.split(/\s+/)[0]), st = modState(p); say(nameOf(p, rest) + ' · ' + (isOwner(p) ? 'owner' : isAdmin(p) ? 'admin' : 'member') + ' · ' + (st ? (st.k === 'ban' ? 'banned' : 'suspended until ' + new Date(st.until).toLocaleString()) : 'in good standing') + ' · ' + ((PTSDIR[p] && PTSDIR[p].total) || 0) + ' points'); }
   } catch (e) { say(e.message || 'That did not work.'); }
   return true;
@@ -3657,7 +3703,7 @@ function statusChip(pub) { const s = modState(pub); if (!s) return isOwner(pub) 
 function openAdmin(tab) {
   if (!ME || !isAdmin(ME.pub)) return say('Admins only.');
   admTab = tab || 'users';
-  const b = serverModal('ADMIN PANEL', '<p class="mut" id="admwho"></p><div class="ftabs"><button type="button" data-t="users">Users</button><button type="button" data-t="admins">Admins</button><button type="button" data-t="ads">Ads</button><button type="button" data-t="points">Points</button><button type="button" data-t="log">Log</button></div><div id="admbody"></div>');
+  const b = serverModal('ADMIN PANEL', '<p class="mut" id="admwho"></p><div class="ftabs"><button type="button" data-t="users">Users</button><button type="button" data-t="admins">Admins</button><button type="button" data-t="ads">Ads</button><button type="button" data-t="points">Points</button><button type="button" data-t="calls">Calls</button><button type="button" data-t="log">Log</button></div><div id="admbody"></div>');
   b.querySelector('#admwho').textContent = isOwner(ME.pub) ? '👑 You are the owner.' : '🛡 You are an admin.';
   b.querySelectorAll('.ftabs button').forEach(x => x.onclick = () => { admTab = x.dataset.t; drawAdmin(b); });
   drawAdmin(b);
@@ -3725,6 +3771,14 @@ function drawAdmin(b) {
   } else if (admTab === 'points') {
     box.innerHTML = '<p class="mut">Set a user\'s points (for example to fix cheating or give a prize).</p><div class="addrow"><input id="pun" placeholder="Username" autocomplete="off"><input id="ppv" type="number" min="0" placeholder="Points" style="max-width:110px"><button type="button" id="pgo2">Set</button></div>'; box.appendChild(err);
     box.querySelector('#pgo2').onclick = guard(async () => { const p = userByName(box.querySelector('#pun').value), v = parseInt(box.querySelector('#ppv').value, 10); if (!(v >= 0)) throw new Error('Enter a number of points.'); await adminSetPoints(p, v); err.style.color = '#8dffb8'; err.textContent = '✓ ' + nameOf(p, '') + ' now has ' + v + ' points.'; });
+  } else if (admTab === 'calls') {
+    const t = (TURN_RAW && TURN_RAW.b) || {};
+    box.innerHTML = '<p class="mut">Calls between different networks need a TURN server. Make a free account at metered.ca, then paste the details here. Everyone\'s calls will use it automatically.</p><div class="adm-form"><label>Credentials URL (easiest)<input id="tapi" placeholder="https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=…"></label><p class="mut" style="margin:0">…or enter it by hand:</p><label>TURN address(es), separated by commas<input id="turl" placeholder="turn:global.relay.metered.ca:443"></label><div class="two"><input id="tuser" placeholder="Username"><input id="tpass" placeholder="Password"></div><div class="row2"><button class="btn" id="tsave" type="button" style="background:var(--acc);color:#000;font-weight:800">Save for everyone</button><button class="btn" id="ttest" type="button">Test</button></div></div><p class="mut" id="tst"></p>';
+    const q = i => box.querySelector(i); q('#tapi').value = t.api || ''; q('#turl').value = (t.urls || []).join(', '); q('#tuser').value = t.user || ''; q('#tpass').value = t.pass || '';
+    const cfg = () => ({ api: q('#tapi').value.trim(), urls: q('#turl').value.split(',').map(x => x.trim()).filter(Boolean), user: q('#tuser').value.trim(), pass: q('#tpass').value.trim() });
+    q('#tsave').onclick = guard(async () => { const c = cfg(); if (!c.api && !c.urls.length) throw new Error('Add a credentials URL or a TURN address.'); if (c.api && !/^https:\/\//.test(c.api)) throw new Error('The credentials URL must start with https://'); await publishTurn(c); q('#tst').textContent = '✓ Saved. Everyone now uses it for calls.'; });
+    q('#ttest').onclick = guard(async () => { const c = cfg(); q('#tst').textContent = 'Testing…'; let sv = []; if (c.api) { const j = await (await fetch(c.api)).json(); if (Array.isArray(j)) sv = j; } if (c.urls.length) sv.push({ urls: c.urls, username: c.user || undefined, credential: c.pass || undefined }); if (!sv.length) throw new Error('Nothing to test yet.'); const ok = await testTurn(sv); q('#tst').textContent = ok ? '✓ This TURN server works (a relay route was found).' : '✗ No relay route found. Check the address, username and password.'; });
+    box.appendChild(err);
   } else {
     const rows = [];
     Object.values(MODRAW).forEach(x => rows.push({ ts: x.b.ts, t: (x.b.k === 'ban' ? '🔨 ' : x.b.k === 'suspend' ? '⏸ ' : '✅ ') + nameOf(x.signer, 'Admin') + (x.b.k === 'clear' ? ' lifted the restriction on ' : x.b.k === 'ban' ? ' banned ' : ' suspended ') + nameOf(x.b.target, 'a user') + (x.b.reason ? ' (' + x.b.reason + ')' : '') }));
@@ -3732,6 +3786,311 @@ function drawAdmin(b) {
     rows.sort((a, c) => c.ts - a.ts).slice(0, 60).forEach(r => { const d = h('div', 'sv-row'); d.appendChild(h('span', '', r.t)); d.appendChild(h('small', '', ago(r.ts))); box.appendChild(d); });
     if (!rows.length) box.appendChild(h('p', 'mut', 'Nothing has happened yet.'));
   }
+}
+
+
+// ================= Shop, Porch Plus, gifts and the profile designer =================
+const PRICE = 400, PLUS_PRICE = 600, PLUS_DAYS = 30, FREE_THEMES = ['arcade', 'matrix', 'light'];
+// What things cost (points). Change the numbers here to change the shop.
+const PRICES = { theme: 700, gif: 800, other: PRICE };
+const priceOf = key => key === 'plus' ? PLUS_PRICE : key.indexOf('theme:') === 0 ? PRICES.theme : key.indexOf('gif:') === 0 ? PRICES.gif : PRICES.other;
+const FRAMES = [['neon', 'Neon pulse', '🔵'], ['rainbow', 'Rainbow spin', '🌈'], ['fire', 'Fire ring', '🔥'], ['ice', 'Ice crystal', '❄️'], ['gold', 'Gold crown', '🥇'], ['glitch', 'Glitch', '👾']];
+const NSTYLES = [['shimmer', 'Shimmer', '✨'], ['rainbow', 'Rainbow', '🌈'], ['fire', 'Fire', '🔥'], ['neon', 'Neon glow', '💡'], ['glitch', 'Glitch', '👾']];
+const FXS = [['stars', 'Floating stars', '✨'], ['hearts', 'Hearts', '💖'], ['snow', 'Snowfall', '❄️'], ['embers', 'Embers', '🔥'], ['bubbles', 'Bubbles', '🫧'], ['sparkles', 'Sparkles', '🌟']];
+const FXE = { stars: '✨', hearts: '💖', snow: '❄️', embers: '🔥', bubbles: '🫧', sparkles: '🌟' };
+const OWNDIR = {}, ENTADM = {}, DES = {}, desWatch = new Set(); let TURN_RAW = null;
+let OWN = { items: {}, plusUntil: 0, auto: false, gifts: {}, design: {}, ts: 0 };
+const ownKey = () => 'porch_own_' + (ME ? ME.pub : 'x');
+function ownLoad() { OWN = Object.assign({ items: {}, plusUntil: 0, auto: false, gifts: {}, design: {}, ts: 0 }, ls.get(ownKey(), {})); DES[ME.pub] = cleanDesign(OWN.design); }
+function ownSave(stamp) { if (stamp !== false) OWN.ts = Date.now(); ls.set(ownKey(), OWN); }
+const themeIco = k => { const m = THEMES[k][0].match(/\p{Extended_Pictographic}/u); return m ? m[0] : '🎨'; };
+const themeName = k => THEMES[k][0].replace(/\p{Extended_Pictographic}/gu, '').trim();
+function ownRec(pub) { return pub === ME.pub ? { plusUntil: OWN.plusUntil, ts: OWN.ts } : OWNDIR[pub]; }
+function plusUntilOf(pub) {
+  if (isAdmin(pub)) return Infinity;
+  const o = ownRec(pub), a = ENTADM[pub]; let u = o ? Number(o.plusUntil) || 0 : 0;
+  if (a && isAdmin(a.signer)) u = a.b.ts > (o ? o.ts || 0 : 0) ? Number(a.b.plusUntil) || 0 : Math.max(u, Number(a.b.plusUntil) || 0);
+  return u;
+}
+const plusActive = pub => !!ME && plusUntilOf(pub) > Date.now();
+function roleBadge(p) { return isOwner(p) ? ' 👑' : isAdmin(p) ? ' 🛡' : plusActive(p) ? ' ✨' : ''; }
+const owns = key => !!ME && (isAdmin(ME.pub) || plusActive(ME.pub) || !!OWN.items[key]);
+const canTheme = k => FREE_THEMES.indexOf(k) >= 0 || !ME || owns('theme:' + k);
+const canUse = key => owns(key);
+function cleanDesign(d) {
+  d = d && typeof d === 'object' ? d : {}; const hex = /^#[0-9a-f]{6}$/i;
+  return { frame: FRAMES.some(x => x[0] === d.frame) ? d.frame : '', nstyle: NSTYLES.some(x => x[0] === d.nstyle) ? d.nstyle : '', fx: FXS.some(x => x[0] === d.fx) ? d.fx : '', ncolor: hex.test(d.ncolor || '') ? d.ncolor : '', accent: hex.test(d.accent || '') ? d.accent : '' };
+}
+function validItem(key) {
+  if (key === 'plus') return true; const [t, id] = String(key).split(':');
+  return (t === 'theme' && THEMES[id] && FREE_THEMES.indexOf(id) < 0) || (t === 'gif' && (id === 'gifpfp' || id === 'gifbanner')) || (t === 'frame' && FRAMES.some(x => x[0] === id)) || (t === 'nstyle' && NSTYLES.some(x => x[0] === id)) || (t === 'fx' && FXS.some(x => x[0] === id));
+}
+function ptsSave(stamp) { if (stamp !== false) PTS.ts = Date.now(); ls.set(ptsKey(), PTS); refreshRewardsBtn(); }
+async function ptsApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try {
+    const b = await SEA.verify(rec.sig, rec.p); if (!b || b.pub !== rec.p) return;
+    const old = PTSDIR[b.pub]; if (old && old.ts >= b.ts) return; PTSDIR[b.pub] = { pub: b.pub, a: String(b.a || '').slice(0, 20), total: Math.max(0, Number(b.total) || 0), n: Number(b.n) || 0, ts: b.ts };
+    if (ME && b.pub === ME.pub && b.total > PTS.total && b.ts > (PTS.adjTs || 0) && b.ts > (PTS.ts || 0)) { PTS.total = b.total; PTS.n = Math.max(PTS.n, b.n || 0); PTS.ts = b.ts; ptsSave(false); }
+    if ($('lbl')) renderLeaderboard();
+  } catch (e) {}
+}
+async function publishOwn() {
+  if (!ME) return;
+  try { const sig = await SEA.sign({ pub: ME.pub, items: OWN.items, plusUntil: OWN.plusUntil, ts: OWN.ts || Date.now() }, ME.pair), rec = { p: ME.pub, sig }; shout('porch-v1/own/' + h53(ME.pub), rec, true); gun.get('porch-v3-own').get(h53(ME.pub)).put(rec); } catch (e) {}
+}
+async function publishDesign() {
+  if (!ME) return;
+  try { const d = cleanDesign(OWN.design); DES[ME.pub] = d; const sig = await SEA.sign({ pub: ME.pub, d, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig }; shout('porch-v1/des/' + h53(ME.pub), rec, true); gun.get('porch-v3-des').get(h53(ME.pub)).put(rec); } catch (e) {}
+  renderTabs(); if (cur) draw(); renderUser();
+}
+async function ownApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try {
+    const b = await SEA.verify(rec.sig, rec.p); if (!b || b.pub !== rec.p) return;
+    const old = OWNDIR[b.pub]; if (old && old.ts >= b.ts) return; OWNDIR[b.pub] = { plusUntil: Number(b.plusUntil) || 0, ts: b.ts };
+    if (ME && b.pub === ME.pub) { let ch = false; Object.keys(b.items || {}).forEach(k => { if (validItem(k) && !OWN.items[k]) { OWN.items[k] = b.items[k]; ch = true; } }); if ((Number(b.plusUntil) || 0) > OWN.plusUntil && b.ts >= OWN.ts) { OWN.plusUntil = Number(b.plusUntil); ch = true; } if (ch) { ownSave(false); refreshRewardsBtn(); } }
+    clearTimeout(reTimer); reTimer = setTimeout(() => { if (ME) { renderTabs(); if (cur) draw(); } }, 300);
+  } catch (e) {}
+}
+async function designApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try { const b = await SEA.verify(rec.sig, rec.p); if (!b || b.pub !== rec.p) return; if (ME && b.pub === ME.pub && OWN.ts > b.ts + 1000 && DES[ME.pub]) return; DES[b.pub] = cleanDesign(b.d); clearTimeout(reTimer); reTimer = setTimeout(() => { if (ME) { renderTabs(); if (cur) draw(); renderUser(); } }, 300); } catch (e) {}
+}
+function watchDesign(pub) { if (!pub || desWatch.has(pub)) return; desWatch.add(pub); listen('porch-v1/des/' + h53(pub), designApply); }
+async function entAdmApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try { const b = await SEA.verify(rec.sig, rec.p); if (!b || b.by !== rec.p || !b.target) return; const old = ENTADM[b.target]; if (old && old.b.ts >= b.ts) return; ENTADM[b.target] = { b, signer: rec.p }; clearTimeout(reTimer); reTimer = setTimeout(() => { if (ME) { renderTabs(); if (cur) draw(); } }, 300); } catch (e) {}
+}
+async function adminGrantPlus(target, days) {
+  if (!isAdmin(ME.pub)) throw new Error('Only admins can do that.');
+  const sig = await SEA.sign({ target, plusUntil: days > 0 ? Date.now() + days * 864e5 : 0, by: ME.pub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+  shout('porch-v1/entadm/' + h53(target), rec, true); try { gun.get('porch-v3-entadm').get(h53(target)).put(rec); } catch (e) {}
+  await entAdmApply(rec);
+}
+async function turnApply(rec) {
+  if (!rec || !rec.sig || !rec.p) return;
+  try { const b = await SEA.verify(rec.sig, rec.p); if (!b || b.by !== rec.p) return; if (TURN_RAW && TURN_RAW.b.ts >= b.ts) return; TURN_RAW = { b, signer: rec.p }; } catch (e) {}
+}
+let turnCache = { t: 0, servers: [] };
+async function publishTurn(c) {
+  if (!isAdmin(ME.pub)) throw new Error('Only admins can do that.');
+  const sig = await SEA.sign({ api: c.api || '', urls: c.urls || [], user: c.user || '', pass: c.pass || '', by: ME.pub, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+  shout('porch-v1/turncfg', rec, true); try { gun.get('porch-v3-cfg').get('turn').put(rec); } catch (e) {}
+  await turnApply(rec); turnCache = { t: 0, servers: [] };
+}
+async function iceConfigAsync() {
+  const cfg = iceConfig(), t = TURN_RAW && isAdmin(TURN_RAW.signer) ? TURN_RAW.b : null;
+  if (t) {
+    if (t.urls && t.urls.length) cfg.iceServers.push({ urls: t.urls, username: t.user || undefined, credential: t.pass || undefined });
+    if (t.api && /^https:\/\//.test(t.api)) {
+      try { if (Date.now() - turnCache.t > 600000) { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 3500); const j = await (await fetch(t.api, { signal: ctl.signal })).json(); if (Array.isArray(j)) turnCache = { t: Date.now(), servers: j }; } turnCache.servers.forEach(x => cfg.iceServers.push(x)); } catch (e) {}
+    }
+  }
+  return cfg;
+}
+function testTurn(servers) {
+  return new Promise(res => {
+    let ok = false, done = false; const pc = new RTCPeerConnection({ iceServers: servers, iceTransportPolicy: 'relay' });
+    const fin = () => { if (done) return; done = true; try { pc.close(); } catch (e) {} res(ok); };
+    pc.createDataChannel('t'); pc.onicecandidate = e => { if (e.candidate && /typ relay/.test(e.candidate.candidate)) ok = true; if (!e.candidate) fin(); };
+    pc.createOffer().then(o => pc.setLocalDescription(o)).catch(fin); setTimeout(fin, 8000);
+  });
+}
+
+// ---- names and profile cards
+function styleName(el, pub) {
+  if (!el) return; const d = DES[pub]; [...el.classList].forEach(c => { if (c.indexOf('ns-') === 0) el.classList.remove(c); }); el.style.color = '';
+  if (!d) return; if (d.nstyle) el.classList.add('ns-' + d.nstyle); else if (d.ncolor) el.style.color = d.ncolor;
+}
+function fxLayer(kind) {
+  const l = h('div', 'pfx'); l.dataset.k = kind;
+  for (let i = 0; i < 14; i++) { const s = h('span', '', FXE[kind]); s.style.left = Math.random() * 96 + '%'; s.style.animationDelay = (-Math.random() * 6) + 's'; s.style.animationDuration = (4 + Math.random() * 4) + 's'; s.style.fontSize = (12 + Math.random() * 14) + 'px'; if (kind === 'stars' || kind === 'sparkles') s.style.top = Math.random() * 120 + 'px'; l.appendChild(s); }
+  return l;
+}
+function cardDesign(b, info, pub) {
+  const d = DES[pub] || {}, key = JSON.stringify(d) + (plusActive(pub) ? 'p' : ''); if (b.dataset.ds === key) return; b.dataset.ds = key;
+  b.style.position = 'relative'; if (d.accent) b.style.setProperty('--acc', d.accent); else b.style.removeProperty('--acc');
+  const n = info && info.firstChild; if (n) { if (!n.dataset.base) n.dataset.base = n.textContent; n.textContent = n.dataset.base + roleBadge(pub); styleName(n, pub); }
+  const old = b.querySelector('.pfx'); if (old) old.remove(); if (d.fx && FXE[d.fx]) b.appendChild(fxLayer(d.fx));
+}
+
+// ---- buying and gifting
+function spendPoints(n) { if (PTS.total < n) return false; PTS.total -= n; ptsSave(); publishPoints(); return true; }
+function buyItem(key) {
+  if (!validItem(key) || key === 'plus') return { ok: false, msg: 'That item is not available.' };
+  if (owns(key)) return { ok: false, msg: 'You already have this.' };
+  const cost = priceOf(key); if (PTS.total < cost) return { ok: false, msg: 'You need ' + (cost - PTS.total) + ' more points. Watch ads to earn them!' };
+  spendPoints(cost); OWN.items[key] = Date.now(); ownSave(); publishOwn(); return { ok: true };
+}
+function buyPlus() {
+  return { ok: false, msg: 'Porch Plus cannot be bought for yourself. A friend can gift it to you.' };
+  if (isAdmin(ME.pub)) return { ok: false, msg: 'Admins already have everything.' };
+  if (PTS.total < PLUS_PRICE) return { ok: false, msg: 'You need ' + (PLUS_PRICE - PTS.total) + ' more points for Porch Plus.' };
+  spendPoints(PLUS_PRICE); OWN.plusUntil = Math.max(Date.now(), OWN.plusUntil) + PLUS_DAYS * 864e5; ownSave(); publishOwn(); publishDesign(); return { ok: true };
+}
+function plusAutoCheck() {
+  return;                                   // Plus is gift-only now
+  if (!ME || !OWN.auto || !OWN.plusUntil || isAdmin(ME.pub)) return;
+  if (OWN.plusUntil <= Date.now() + 864e5 && PTS.total >= PLUS_PRICE) { buyPlus(); say('✨ Porch Plus renewed for another 30 days.'); }
+}
+async function sendGift(key, toPub) {
+  const cost = priceOf(key);
+  if (!validItem(key)) throw new Error('That item cannot be gifted.');
+  if (toPub === ME.pub) throw new Error('Gifts are for other people. Buy it for yourself instead.');
+  if (PTS.total < cost) throw new Error('You need ' + (cost - PTS.total) + ' more points.');
+  const id = randomToken(6), sig = await SEA.sign({ id, from: ME.pub, to: toPub, item: key, ts: Date.now() }, ME.pair), rec = { p: ME.pub, sig };
+  spendPoints(cost); shout('porch-v1/gift/' + h53(toPub) + '/' + id, rec, true); try { gun.get('porch-v3-gift').get(h53(toPub)).get(id).put(rec); } catch (e) {}
+}
+function itemName(key) { if (key === 'plus') return 'Porch Plus (30 days)'; const [t, id] = key.split(':'); return t === 'theme' ? themeName(id) + ' theme' : t === 'gif' ? (id === 'gifpfp' ? 'Animated GIF profile picture' : 'Animated GIF banner') : ((t === 'frame' ? FRAMES : t === 'nstyle' ? NSTYLES : FXS).find(x => x[0] === id) || [0, id])[1]; }
+async function giftApply(rec) {
+  if (!rec || !rec.sig || !rec.p || !ME) return;
+  try {
+    const b = await SEA.verify(rec.sig, rec.p); if (!b || b.from !== rec.p || b.to !== ME.pub || !b.id || !validItem(b.item) || OWN.gifts[b.id] || isBlockedMsg(b.from, b.ts)) return;
+    OWN.gifts[b.id] = b.ts; if (b.item === 'plus') OWN.plusUntil = Math.max(Date.now(), OWN.plusUntil) + PLUS_DAYS * 864e5; else OWN.items[b.item] = Date.now();
+    ownSave(); publishOwn(); renderTabs();
+    if (Date.now() - b.ts < 7 * 864e5) { confetti(); say('🎁 ' + nameOf(b.from, 'Someone') + ' gifted you ' + itemName(b.item) + '!'); ping(); notify('🎁 You got a gift!', nameOf(b.from, 'Someone') + ' gifted you ' + itemName(b.item)); }
+  } catch (e) {}
+}
+function giftPicker(key) {
+  const cost = priceOf(key);
+  const b = serverModal('GIFT', '<p class="mut" id="gmsg"></p><div class="addrow"><input id="gq" placeholder="Search for a friend…" autocomplete="off"></div><div class="adm-list" id="gl"></div>');
+  const q = b.querySelector('#gq'), list = b.querySelector('#gl'), msg = b.querySelector('#gmsg');
+  msg.textContent = 'Send ' + itemName(key) + ' for ' + cost + ' points. You have ' + PTS.total + '.';
+  const draw = () => {
+    const t = q.value.trim().toLowerCase(); list.innerHTML = '';
+    allUsers().sort((a, c) => (FR.friends[c.pub] ? 1 : 0) - (FR.friends[a.pub] ? 1 : 0) || a.a.localeCompare(c.a)).filter(u => !t || u.a.toLowerCase().indexOf(t) >= 0).slice(0, 60).forEach(u => {
+      const r = h('div', 'sv-row'); r.appendChild(h('span', '', u.a + (FR.friends[u.pub] ? ' ★' : ''))); const x = h('button', '', 'Gift'); x.type = 'button'; let armed = false;
+      x.onclick = async () => { if (!armed) { armed = true; x.textContent = 'Send −' + cost; setTimeout(() => { if (x.isConnected) { armed = false; x.textContent = 'Gift'; } }, 3000); return; } try { await sendGift(key, u.pub); confetti(); msg.textContent = '🎁 Sent to ' + u.a + '!'; list.innerHTML = ''; } catch (e) { msg.textContent = e.message; armed = false; x.textContent = 'Gift'; } };
+      r.appendChild(x); list.appendChild(r);
+    });
+    if (!list.children.length) list.appendChild(h('p', 'mut', 'No users found.'));
+  };
+  q.oninput = draw; draw();
+}
+
+// ---- the shop and Plus pages
+function pointsHeader() {
+  const lv = levelOf(PTS.total), top = h('div', 'rw-top'), left = h('div'); left.style.flex = '1';
+  left.appendChild(h('div', 'rw-pts', String(PTS.total))); left.appendChild(h('div', 'rw-lvl', lv.icon + ' ' + lv.name + (lv.next ? ' · ' + (lv.next - PTS.total) + ' to next level' : ' · max level') + (plusActive(ME.pub) ? ' · ✨ Plus' : '')));
+  const mt = h('div', 'rw-meter'), fill = h('i'); fill.style.width = (lv.next ? Math.min(100, (PTS.total - lv.base) / (lv.next - lv.base) * 100) : 100) + '%'; mt.appendChild(fill); left.appendChild(mt); top.appendChild(left); return top;
+}
+function twoStep(label, confirmLabel, fn, cls) {
+  const b = h('button', cls || 'jbtn', label); b.type = 'button'; let armed = false;
+  b.onclick = () => { if (!armed) { armed = true; b.textContent = confirmLabel; setTimeout(() => { if (b.isConnected) { armed = false; b.textContent = label; } }, 3000); return; } armed = false; b.textContent = label; fn(); }; return b;
+}
+function renderShop(box) {
+  const secs = [['Themes', Object.keys(THEMES).filter(k => FREE_THEMES.indexOf(k) < 0).map(k => ({ key: 'theme:' + k, name: themeName(k), ico: themeIco(k), sw: THEMES[k] }))],
+    ['Profile pictures', [{ key: 'gif:gifpfp', name: 'Animated GIF profile picture', ico: '🖼️' }, { key: 'gif:gifbanner', name: 'Animated GIF banner', ico: '🌆' }]],
+    ['Avatar frames', FRAMES.map(f => ({ key: 'frame:' + f[0], name: f[1], ico: f[2] }))], ['Name styles', NSTYLES.map(f => ({ key: 'nstyle:' + f[0], name: f[1], ico: f[2] }))], ['Profile effects', FXS.map(f => ({ key: 'fx:' + f[0], name: f[1], ico: f[2] }))]];
+  const bar = h('div', 'row2'); const des = h('button', 'btn', '🎨 Open profile designer'); des.type = 'button'; des.onclick = () => openDesigner(); bar.appendChild(des); box.appendChild(bar);
+  box.appendChild(h('p', 'mut', 'Themes cost ' + PRICES.theme + ' points, animated GIF picture and banner cost ' + PRICES.gif + ' each, everything else costs ' + PRICES.other + '. Porch Plus (a gift from a friend) unlocks all of it.'));
+  secs.forEach(([title, items]) => {
+    box.appendChild(h('div', 'shop-h', title));
+    items.forEach(it => {
+      const c = h('div', 'ad-card'), th = h('div', 'ad-thumb', it.ico); if (it.sw) th.style.background = 'linear-gradient(135deg,' + it.sw[1] + ',' + it.sw[2] + ')';
+      const d = h('div', 'sv-info'); d.appendChild(h('b', '', it.name)); const have = !!OWN.items[it.key], incl = !have && owns(it.key); d.appendChild(h('small', '', have ? 'Owned ✓' : incl ? 'Included with ' + (isAdmin(ME.pub) ? 'admin' : 'Plus') : priceOf(it.key) + ' points'));
+      c.appendChild(th); c.appendChild(d); const act = h('div', 'cw-hb');
+      if (it.key.indexOf('theme:') === 0 && owns(it.key)) { const u = h('button', 'jbtn sec2', prefs.theme === it.key.slice(6) ? 'In use' : 'Use'); u.type = 'button'; u.onclick = () => { prefs.theme = it.key.slice(6); savePrefs(); renderRewards(); }; act.appendChild(u); }
+      else if (!owns(it.key)) act.appendChild(twoStep('Buy', 'Confirm −' + priceOf(it.key), () => { const r = buyItem(it.key); if (r.ok) { confetti(); say('Unlocked ' + it.name + '! 🎉'); renderRewards(); } else say(r.msg); }));
+      const g = h('button', 'jbtn sec2', '🎁'); g.type = 'button'; g.title = 'Gift this'; g.onclick = () => giftPicker(it.key); act.appendChild(g); c.appendChild(act); box.appendChild(c);
+    });
+  });
+}
+function renderPlus(box) {
+  const hero = h('div', 'plus-hero'); hero.appendChild(h('h3', '', '✨ Porch Plus'));
+  hero.appendChild(h('div', 'mut', 'A gift for a friend: ' + PLUS_PRICE + ' points · 30 days'));
+  const ul = h('ul'); ['Every theme, frame, name style and profile effect unlocked', 'Animated GIF profile picture and banner', 'A ✨ badge next to your name everywhere', 'Gift Plus to anybody'].forEach(t => ul.appendChild(h('li', '', t))); hero.appendChild(ul);
+  const until = plusUntilOf(ME.pub), act = until > Date.now();
+  hero.appendChild(h('p', '', isAdmin(ME.pub) ? '🛡 Included with your admin role.' : act ? '✅ Active · ' + Math.max(1, Math.ceil((until - Date.now()) / 864e5)) + ' day(s) left (until ' + new Date(until).toLocaleDateString() + ')' : 'Not active yet.'));
+  if (!isAdmin(ME.pub)) hero.appendChild(h('p', 'mut', 'Porch Plus cannot be bought for yourself. A friend can gift it to you, or an admin can give it.'));
+  const row = h('div', 'row2'); row.style.justifyContent = 'center';
+  const g = h('button', 'btn', '🎁 Gift Plus'); g.type = 'button'; g.onclick = () => giftPicker('plus'); row.appendChild(g); hero.appendChild(row);
+  box.appendChild(hero);
+}
+function renderRewards() {
+  const m = $('modal'), box = m.querySelector('#rwbody'); if (!box) return;
+  m.querySelectorAll('.ftabs button').forEach(b => b.classList.toggle('on', b.dataset.t === rwTab)); box.innerHTML = '';
+  if (rwTab === 'board') { const l = h('div'); l.id = 'lbl'; box.appendChild(l); renderLeaderboard(); return; }
+  box.appendChild(pointsHeader());
+  if (rwTab === 'shop') return renderShop(box);
+  if (rwTab === 'plus') return renderPlus(box);
+  box.appendChild(h('p', 'mut', 'Watch a short ad to earn points. Today: ' + Math.min(PTS.today, DAILY_CAP) + ' / ' + DAILY_CAP + ' ads.'));
+  const list = h('div'); list.id = 'rwlist'; box.appendChild(list); const ads = adList();
+  if (!ads.length) list.appendChild(h('p', 'mut', 'No ads right now. Check back soon!'));
+  ads.forEach(ad => {
+    const st = adStatus(ad), c = h('div', 'ad-card'), th = h('div', 'ad-thumb');
+    if (ad.kind === 'image') { const im = h('img'); im.src = ad.media; im.alt = ''; th.appendChild(im); } else th.textContent = '▶';
+    const d = h('div', 'sv-info'); d.appendChild(h('b', '', ad.title)); d.appendChild(h('small', '', '+' + ad.pts + ' points · ' + ad.secs + ' seconds')); if (st.blocked) d.appendChild(h('small', '', st.msg));
+    const b = h('button', 'jbtn' + (st.blocked ? ' sec2' : ''), st.blocked ? 'Wait' : 'Watch'); b.type = 'button'; b.disabled = !!st.blocked; b.onclick = () => { $('modal').hidden = true; watchAd(ad); };
+    c.appendChild(th); c.appendChild(d); c.appendChild(b); list.appendChild(c);
+  });
+}
+function openRewards(tab) {
+  rwTab = tab || 'earn';
+  const b = serverModal('REWARDS', '<div class="ftabs"><button type="button" data-t="earn">Earn</button><button type="button" data-t="shop">Shop</button><button type="button" data-t="plus">Plus ✨</button><button type="button" data-t="board">Leaderboard</button></div><div id="rwbody"></div>');
+  b.querySelectorAll('.ftabs button').forEach(x => x.onclick = () => { rwTab = x.dataset.t; renderRewards(); }); renderRewards();
+}
+
+// ---- the profile designer
+function openDesigner() {
+  let d = cleanDesign(OWN.design);
+  const b = serverModal('PROFILE DESIGNER', '<p class="mut">Pick a look. It is saved to your profile and everyone sees it.</p><div id="dpv"></div><div id="dsec"></div><p class="err" id="derr"></p><div class="row2"><button class="btn" id="dsave" type="button" style="background:var(--acc);color:#000;font-weight:800">Save look</button><button class="btn" id="dreset" type="button">Reset</button></div>');
+  const pv = b.querySelector('#dpv'), sec = b.querySelector('#dsec'), err = b.querySelector('#derr');
+  const preview = () => {
+    pv.innerHTML = ''; const card = h('div', 'pv-card'), ban = h('div', 'pv-banner'), prof = profileCache[ME.pub] || {};
+    if (prof.banner && /^data:image\//.test(prof.banner)) ban.style.backgroundImage = 'url(' + JSON.stringify(prof.banner) + ')';
+    card.appendChild(ban); const body = h('div', 'pv-body'), av = avatar(ME.alias, prefs.status, null); av.className = 'dotw' + (d.frame ? ' fr-' + d.frame : ''); body.appendChild(av);
+    const info = h('div'), nm = h('b', '', ME.alias + roleBadge(ME.pub)); info.appendChild(nm); const ab = h('small', '', prefs.about || 'About me'); ab.style.textAlign = 'left'; info.appendChild(ab); body.appendChild(info); card.appendChild(body);
+    if (d.accent) card.style.setProperty('--acc', d.accent);
+    if (d.nstyle) nm.classList.add('ns-' + d.nstyle); else if (d.ncolor) nm.style.color = d.ncolor;
+    if (d.fx) card.appendChild(fxLayer(d.fx)); pv.appendChild(card);
+  };
+  const group = (title, key, items, type) => {
+    sec.appendChild(h('div', 'shop-h', title)); const row = h('div', 'opts');
+    const mk = (id, label, ico) => {
+      const k = type + ':' + id, ok = !id || owns(k), x = h('button', (d[key] === id ? 'on ' : '') + (ok ? '' : 'lock'), (ok ? '' : '🔒 ') + (ico ? ico + ' ' : '') + label); x.type = 'button';
+      x.onclick = () => { if (!ok) { const r = buyItem(k); if (!r.ok) { err.textContent = r.msg; return; } confetti(); say('Unlocked ' + label + '! 🎉'); } err.textContent = ''; d[key] = id; refresh(); };
+      row.appendChild(x);
+    };
+    mk('', 'None', ''); items.forEach(i => mk(i[0], i[1] + (owns(type + ':' + i[0]) ? '' : ' · ' + priceOf(type + ':' + i[0])), i[2])); sec.appendChild(row);
+  };
+  const colors = () => {
+    sec.appendChild(h('div', 'shop-h', 'Colours (free)')); const r = h('div', 'two');
+    [['Name colour', 'ncolor', '#ffffff'], ['Card accent', 'accent', '#a259ff']].forEach(([lab, key, def]) => { const l = h('label', '', lab), i = h('input'); i.type = 'color'; i.value = d[key] || def; i.oninput = () => { d[key] = i.value; preview(); }; l.appendChild(i); r.appendChild(l); });
+    sec.appendChild(r);
+  };
+  const refresh = () => { sec.innerHTML = ''; group('Avatar frame', 'frame', FRAMES, 'frame'); group('Name style', 'nstyle', NSTYLES, 'nstyle'); group('Profile effect', 'fx', FXS, 'fx'); colors(); preview(); };
+  refresh();
+  b.querySelector('#dsave').onclick = async () => { OWN.design = cleanDesign(d); ownSave(); await publishDesign(); $('modal').hidden = true; say('Profile look saved ✓'); };
+  b.querySelector('#dreset').onclick = () => { d = cleanDesign({}); refresh(); };
+}
+function shopInit() {
+  ownLoad();
+  listenHistory('porch-v1/own/', ownApply); listenHistory('porch-v1/des/', designApply); listenHistory('porch-v1/entadm/', entAdmApply); listenHistory('porch-v1/gift/' + h53(ME.pub) + '/', giftApply); listen('porch-v1/turncfg', turnApply);
+  try {
+    gun.get('porch-v3-own').map().on(r => { if (r && r.sig) ownApply(r); }); gun.get('porch-v3-des').map().on(r => { if (r && r.sig) designApply(r); }); gun.get('porch-v3-entadm').map().on(r => { if (r && r.sig) entAdmApply(r); });
+    gun.get('porch-v3-gift').get(h53(ME.pub)).map().on(r => { if (r && r.sig) giftApply(r); }); gun.get('porch-v3-cfg').get('turn').on(r => { if (r && r.sig) turnApply(r); });
+  } catch (e) {}
+  setTimeout(() => { if (!canTheme(prefs.theme)) { prefs.theme = 'arcade'; savePrefs(); say('Your theme was locked. Buy it in 🎁 Rewards → Shop, or get Porch Plus.'); } publishOwn(); publishDesign(); plusAutoCheck(); }, 4500);
+  setInterval(plusAutoCheck, 600000);
+}
+
+
+const PEND_DEL = [];
+function retryPendDel() { PEND_DEL.splice(0).forEach(([c, m]) => ingest(c, m)); }
+function adminMayDelete(signer, target) { if (!isAdmin(signer)) return false; if (isOwner(target) || isAdmin(target)) return isOwner(signer); return true; }
+function canAdminDelete(m) { return !!ME && !!cur && isAdmin(ME.pub) && cur.kind === 'g' && m.pub !== ME.pub && adminMayDelete(ME.pub, m.pub); }
+async function adminDeleteMessage(c, m) {
+  if (!ME || !c || !m || !m.cid || c.kind !== 'g') return;
+  if (!adminMayDelete(ME.pub, m.pub)) return say('Only the owner can delete an admin\'s message.');
+  try {
+    const body = { deleted: true, admin: true, target: m.pub, cid: m.cid, ts: Date.now() };
+    const msg = { pub: ME.pub, a: ME.alias, cid: m.cid, sig: await SEA.sign(body, ME.pair) };
+    try { c.node.get(m.cid).put(msg); } catch (e) {}
+    shout(c.topic, msg); shoutHistory(c.topic + '/m/' + m.cid, msg);
+    await ingest(c, msg); say('🛡 Message deleted for everyone.');
+  } catch (e) { say('Could not delete that message. Check your connection.'); }
 }
 
 $('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
