@@ -597,6 +597,15 @@
   .opts { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px; } .opts button { border:1px solid var(--line); background:var(--bg0); border-radius:999px; padding:4px 12px; font-size:14px; } .opts button.on { background:var(--acc); color:#000; border-color:var(--acc); } .opts button.lock { opacity:.85; border-style:dashed; }
   .plus-hero { text-align:center; padding:16px; border-radius:14px; background:linear-gradient(135deg,#3b1a6e,#0b3a52); border:1px solid var(--acc2); box-shadow:var(--glow); } .plus-hero h3 { margin:0 0 4px; font:800 24px Orbitron, sans-serif; background:linear-gradient(90deg,#ffd700,#ff7bd5,#5fe7ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .plus-hero ul { text-align:left; margin:10px auto; max-width:360px; padding-left:20px; } .shop-h { margin:14px 0 4px; font:800 13px Rajdhani, sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--acc2); }
+
+  /* ===== equal-sized avatar frames (fixes the stretched ring) ===== */
+  .dotw { display:inline-block; width:fit-content; height:fit-content; line-height:0; vertical-align:top; flex:none; }
+  .dotw .av { display:grid; }
+  .msg .avb, .avb { height:fit-content; align-self:flex-start; }
+  .msg > .avb .dotw, .msg > .dotw { align-self:flex-start; }
+  .dotw[class*="fr-"] { padding:0; }
+  .dotw[class*="fr-"]::before { inset:-4px; }
+  .dotw .dot { line-height:normal; }
 </style>
 
 <script>
@@ -1059,6 +1068,7 @@ function openSettings() {
     <h4>Text style</h4><label>Font<select id="sfont"><option value="default">Default (Rajdhani)</option><option value="pixel">Pixel</option><option value="terminal">Retro terminal</option><option value="classic">Classic serif</option><option value="elegant">Elegant (Cinzel)</option><option value="rounded">Rounded</option><option value="hand">Handwriting</option><option value="comic">Comic</option><option value="mono">Monospace</option><option value="silk">Pixel 2 (Silkscreen)</option><option value="typewriter">Typewriter</option><option value="script">Script (Lobster)</option><option value="scifi">Sci-fi</option><option value="bubble">Bubble</option><option value="gothic">Gothic</option><option value="bangers">Comic book</option></select></label>
     <label class="chk"><input type="checkbox" id="sfx"> Animated theme effects (snow, stars, code rain, fireflies…)</label>
     <label class="chk"><input type="checkbox" id="sgm"> Gaming mode (fullscreen, sideways on phones)</label>
+    <h4>Shop</h4><details class="shopd" open><summary class="mut">Everything you can buy with points</summary><div id="sshop"></div></details>
     <h4>Profile style</h4><button class="btn" id="sdes" type="button">🎨 Open profile designer</button>
     <h4>Calls (advanced)</h4><p class="mut">Only needed if calls will not connect on mobile data. Paste a TURN server from a provider such as metered.ca.</p>
     <label>TURN server address<input id="sturl" placeholder="turn:example.com:443" autocomplete="off"></label><div class="two"><input id="stuser" placeholder="Username" autocomplete="off"><input id="stpass" placeholder="Password" autocomplete="off"></div>
@@ -1091,6 +1101,7 @@ function openSettings() {
   q('#sgm').checked = !!prefs.gaming; q('#sgm').onchange = e => gamingMode(e.target.checked);
   { const tn = prefs.turn || {}; q('#sturl').value = tn.url || ''; q('#stuser').value = tn.user || ''; q('#stpass').value = tn.pass || ''; const sv = () => { prefs.turn = { url: q('#sturl').value.trim(), user: q('#stuser').value.trim(), pass: q('#stpass').value.trim() }; ls.set('porch_prefs', prefs); }; ['#sturl', '#stuser', '#stpass'].forEach(i => q(i).onchange = sv); }
   q('#sdes').onclick = () => openDesigner();
+  { const sh = q('#sshop'); const drawShop = () => { sh.innerHTML = ''; sh.appendChild(pointsHeader()); renderShop(sh, drawShop); }; drawShop(); }
   q('#scmp').checked = prefs.compact; q('#scmp').onchange = e => { prefs.compact = e.target.checked; savePrefs(); };
   q('#pgo').onclick = () => {
     const o = q('#po').value, n = q('#pn').value;
@@ -1156,11 +1167,16 @@ async function showProfile(pub, alias, mine=false) {
     af.onclick=async()=>{af.disabled=true;af.textContent='Sending…';try{const r=await sendFriendRequest(pub,alias);af.textContent=r==='friends'?'✓ Friends':'Request sent ✓';}catch(err){af.disabled=false;af.textContent='Add friend';say(err.message||'Could not send the request.');}};
     row.appendChild(af); b.appendChild(row);
   }
+  const avEl = head.querySelector('.av');
+  const showGifs = () => { const p = profileCache[pub] || {}; if (p.bannerGif && /^data:image\/gif/.test(p.bannerGif)) banner.src = p.bannerGif; if (p.picGif && /^data:image\/gif/.test(p.picGif) && avEl) { avEl.textContent = ''; avEl.style.backgroundImage = 'url(' + JSON.stringify(p.picGif) + ')'; avEl.style.backgroundSize = 'cover'; avEl.style.backgroundPosition = 'center'; } };
+  gifListeners[pub] = () => { if (b.isConnected) showGifs(); };
+  watchGif(pub); showGifs();
   m.appendChild(b); watchDesign(pub); cardDesign(b, info, pub); setTimeout(() => { if (b.isConnected) cardDesign(b, info, pub); }, 1800);
   loadProfile(pub).then(profile=>{
     if(m.hidden || !b.isConnected)return;
     bio.textContent=profile.about||'No profile bio yet.';
     if(profile.banner)banner.src=profile.banner;
+    showGifs();
   }).catch(()=>{if(bio.isConnected)bio.textContent='Profile details could not load.';});
 }
 function editProfile() {
@@ -1171,10 +1187,10 @@ function editProfile() {
     <div class="upload-grid">
       <section class="upload-card"><strong>Profile picture</strong><div class="upload-preview" id="pprev">Choose a picture</div>
         <div class="upload-actions"><input id="ppic" type="file" accept="image/*"><button type="button" id="pclear">Remove</button></div>
-        <div class="upload-meta" id="pmeta">PNG, JPG, WEBP or GIF · up to 10 MB (GIF: 300 KB)</div></section>
+        <div class="upload-meta" id="pmeta">PNG, JPG, WEBP or GIF · up to 10 MB</div></section>
       <section class="upload-card"><strong>Profile banner</strong><div class="upload-preview" id="bprev">Choose a banner</div>
         <div class="upload-actions"><input id="pbanner" type="file" accept="image/*"><button type="button" id="bclear">Remove</button></div>
-        <div class="upload-meta" id="bmeta">Images up to 10 MB or an animated GIF up to 600 KB</div></section>
+        <div class="upload-meta" id="bmeta">Images or animated GIFs up to 10 MB</div></section>
     </div>
     <p class="upload-hint">Tip: square images look best for your profile picture; wide images look best for your banner. Large non-GIF images are automatically optimized before saving.</p>
     <button id="psave" type="button">Save profile</button>`;
@@ -1219,19 +1235,24 @@ function editProfile() {
         if(f.size>10*1024*1024)throw Error('Each image must be 10 MB or smaller.');
         if(f.type==='image/gif'){
           if(!canUse(kind==='pic'?'gif:gifpfp':'gif:gifbanner'))throw Error('Animated GIFs for your '+(kind==='pic'?'profile picture':'banner')+' cost '+PRICES.gif+' points, or come free with Porch Plus. Open 🎁 Rewards → Shop.');
-          const lim=kind==='pic'?300000:600000;
-          if(f.size>lim)throw Error('That GIF is too big to share ('+Math.round(f.size/1000)+' KB). Profile picture GIFs can be up to 300 KB and banner GIFs up to 600 KB. A normal JPG or PNG of any size works.');
           return await readURL(f);
         }
         return kind==='pic'?await fit(f,384,384,200000):await fit(f,1000,334,450000);
       };
       const pic=await convert(q('#ppic').files[0],'pic'), banner=await convert(q('#pbanner').files[0],'banner');
-      const profile={about:q('#pabout').value.trim(),pic:clearPic?'':(pic||old.pic||''),banner:clearBanner?'':(banner||old.banner||'')};
+      const isGif=u=>/^data:image\/gif/.test(u||''), bigGif=(u,k)=>isGif(u)&&u.length>(k==='pic'?400000:800000);
+      let picV=clearPic?'':(pic||old.pic||''), banV=clearBanner?'':(banner||old.banner||''), newPicGif=null, newBanGif=null;
+      if(bigGif(pic,'pic')){ newPicGif=pic; picV=await gifThumb(pic,256,256); }
+      if(bigGif(banner,'banner')){ newBanGif=banner; banV=await gifThumb(banner,1000,334); }
+      const profile={about:q('#pabout').value.trim(),pic:picV,banner:banV};
+      const picGif=clearPic?'':(newPicGif||(pic?'':(old.picGif||''))), banGif=clearBanner?'':(newBanGif||(banner?'':(old.bannerGif||'')));
       btn.textContent='Saving profile…';
-      profileCache[ME.pub]=profile;
+      profileCache[ME.pub]=Object.assign({},profile,{picGif,bannerGif:banGif});
       publishMyProfile(profile);                                                    // instant + signed, so friends see it
-      try{ gun.get('~'+ME.pub).get('porch').get('profile').put(profile); }catch(e){}  // backup copy
-      m.hidden=true; renderUser(); renderTabs(); if(cur)draw(); say('Profile updated ✓');
+      try{ gun.get('~'+ME.pub).get('porch').get('profile').put(profile); }catch(e){}  // backup copy (small version)
+      if(newPicGif||clearPic||(pic&&old.picGif)){ kv2.set('gif:'+ME.pub+':pic',picGif); publishGif('pic',picGif); }
+      if(newBanGif||clearBanner||(banner&&old.bannerGif)){ kv2.set('gif:'+ME.pub+':banner',banGif); publishGif('banner',banGif); }
+      m.hidden=true; renderUser(); renderTabs(); if(cur)draw(); say((newPicGif||newBanGif)?'Profile saved. Your big GIF is uploading, it can take a minute to reach others.':'Profile updated ✓');
     } catch(e){btn.disabled=false;btn.textContent='Save profile';say(e.message||'Could not prepare that image.');}
   };
 }
@@ -3979,7 +4000,8 @@ function twoStep(label, confirmLabel, fn, cls) {
   const b = h('button', cls || 'jbtn', label); b.type = 'button'; let armed = false;
   b.onclick = () => { if (!armed) { armed = true; b.textContent = confirmLabel; setTimeout(() => { if (b.isConnected) { armed = false; b.textContent = label; } }, 3000); return; } armed = false; b.textContent = label; fn(); }; return b;
 }
-function renderShop(box) {
+function renderShop(box, rf) {
+  const refresh = rf || renderRewards;
   const secs = [['Themes', Object.keys(THEMES).filter(k => FREE_THEMES.indexOf(k) < 0).map(k => ({ key: 'theme:' + k, name: themeName(k), ico: themeIco(k), sw: THEMES[k] }))],
     ['Profile pictures', [{ key: 'gif:gifpfp', name: 'Animated GIF profile picture', ico: '🖼️' }, { key: 'gif:gifbanner', name: 'Animated GIF banner', ico: '🌆' }]],
     ['Avatar frames', FRAMES.map(f => ({ key: 'frame:' + f[0], name: f[1], ico: f[2] }))], ['Name styles', NSTYLES.map(f => ({ key: 'nstyle:' + f[0], name: f[1], ico: f[2] }))], ['Profile effects', FXS.map(f => ({ key: 'fx:' + f[0], name: f[1], ico: f[2] }))]];
@@ -3991,8 +4013,8 @@ function renderShop(box) {
       const c = h('div', 'ad-card'), th = h('div', 'ad-thumb', it.ico); if (it.sw) th.style.background = 'linear-gradient(135deg,' + it.sw[1] + ',' + it.sw[2] + ')';
       const d = h('div', 'sv-info'); d.appendChild(h('b', '', it.name)); const have = !!OWN.items[it.key], incl = !have && owns(it.key); d.appendChild(h('small', '', have ? 'Owned ✓' : incl ? 'Included with ' + (isAdmin(ME.pub) ? 'admin' : 'Plus') : priceOf(it.key) + ' points'));
       c.appendChild(th); c.appendChild(d); const act = h('div', 'cw-hb');
-      if (it.key.indexOf('theme:') === 0 && owns(it.key)) { const u = h('button', 'jbtn sec2', prefs.theme === it.key.slice(6) ? 'In use' : 'Use'); u.type = 'button'; u.onclick = () => { prefs.theme = it.key.slice(6); savePrefs(); renderRewards(); }; act.appendChild(u); }
-      else if (!owns(it.key)) act.appendChild(twoStep('Buy', 'Confirm −' + priceOf(it.key), () => { const r = buyItem(it.key); if (r.ok) { confetti(); say('Unlocked ' + it.name + '! 🎉'); renderRewards(); } else say(r.msg); }));
+      if (it.key.indexOf('theme:') === 0 && owns(it.key)) { const u = h('button', 'jbtn sec2', prefs.theme === it.key.slice(6) ? 'In use' : 'Use'); u.type = 'button'; u.onclick = () => { prefs.theme = it.key.slice(6); savePrefs(); refresh(); }; act.appendChild(u); }
+      else if (!owns(it.key)) act.appendChild(twoStep('Buy', 'Confirm −' + priceOf(it.key), () => { const r = buyItem(it.key); if (r.ok) { confetti(); say('Unlocked ' + it.name + '! 🎉'); refresh(); } else say(r.msg); }));
       const g = h('button', 'jbtn sec2', '🎁'); g.type = 'button'; g.title = 'Gift this'; g.onclick = () => giftPicker(it.key); act.appendChild(g); c.appendChild(act); box.appendChild(c);
     });
   });
@@ -4067,6 +4089,7 @@ function openDesigner() {
 }
 function shopInit() {
   ownLoad();
+  ['pic', 'banner'].forEach(k => kv2.get('gif:' + ME.pub + ':' + k).then(d => { if (d && isGifUrl(d)) { const p = profileCache[ME.pub] && typeof profileCache[ME.pub] === 'object' ? profileCache[ME.pub] : (profileCache[ME.pub] = {}); p[k + 'Gif'] = d; } }));
   listenHistory('porch-v1/own/', ownApply); listenHistory('porch-v1/des/', designApply); listenHistory('porch-v1/entadm/', entAdmApply); listenHistory('porch-v1/gift/' + h53(ME.pub) + '/', giftApply); listen('porch-v1/turncfg', turnApply);
   try {
     gun.get('porch-v3-own').map().on(r => { if (r && r.sig) ownApply(r); }); gun.get('porch-v3-des').map().on(r => { if (r && r.sig) designApply(r); }); gun.get('porch-v3-entadm').map().on(r => { if (r && r.sig) entAdmApply(r); });
@@ -4091,6 +4114,56 @@ async function adminDeleteMessage(c, m) {
     shout(c.topic, msg); shoutHistory(c.topic + '/m/' + m.cid, msg);
     await ingest(c, msg); say('🛡 Message deleted for everyone.');
   } catch (e) { say('Could not delete that message. Check your connection.'); }
+}
+
+
+// ================= Big GIFs (up to 10 MB): a small still for lists, the full animation in the profile card =================
+const GIFCH = 120000, GIFSTATE = {}, gifListeners = {};
+const isGifUrl = u => /^data:image\/gif;base64,/.test(u || '');
+function gifThumb(dataUrl, W, H) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      let q = .85, sc = 1, out = '';
+      for (let k = 0; k < 6; k++) { const cv = document.createElement('canvas'); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); const s2 = Math.max(cv.width / im.width, cv.height / im.height), w = im.width * s2, hh = im.height * s2; x.drawImage(im, (cv.width - w) / 2, (cv.height - hh) / 2, w, hh); out = cv.toDataURL('image/jpeg', q); if (out.length < 200000) break; q = Math.max(.5, q - .1); sc *= .85; }
+      res(out);
+    };
+    im.onerror = () => rej(new Error('Could not read that GIF.')); im.src = dataUrl;
+  });
+}
+async function publishGif(kind, data) {
+  if (!ME) return; const base = 'porch-v1/gif3/' + h53(ME.pub) + '/' + kind;
+  try {
+    const prev = await kv2.get('gifmeta:' + ME.pub + ':' + kind);                          // tidy the older upload
+    if (prev && prev.id) for (let i = 0; i < prev.n; i++) clearRetained(base + '/c/' + prev.id + '/' + i);
+    if (!data) { shout(base + '/m', { p: ME.pub, sig: await SEA.sign({ pub: ME.pub, kind, id: '', n: 0, ts: Date.now() }, ME.pair) }, true); kv2.set('gifmeta:' + ME.pub + ':' + kind, null); return; }
+    const n = Math.ceil(data.length / GIFCH), id = randomToken(5), hash = h53(data);
+    for (let i = 0; i < n; i++) { shout(base + '/c/' + id + '/' + i, { id, i, d: data.slice(i * GIFCH, (i + 1) * GIFCH) }, true); if (i % 5 === 4) await new Promise(r => setTimeout(r, 150)); }
+    shout(base + '/m', { p: ME.pub, sig: await SEA.sign({ pub: ME.pub, kind, id, n, len: data.length, hash, ts: Date.now() }, ME.pair) }, true);
+    kv2.set('gifmeta:' + ME.pub + ':' + kind, { id, n });
+  } catch (e) {}
+}
+function setGif(pub, kind, data) {
+  const p = profileCache[pub] && typeof profileCache[pub] === 'object' ? profileCache[pub] : (profileCache[pub] = {}); p[kind + 'Gif'] = data;
+  if (gifListeners[pub]) gifListeners[pub]();
+}
+function gifTry(pub, kind) {
+  const st = GIFSTATE[pub + '|' + kind]; if (!st || !st.man || !st.man.id) return;
+  const got = (st.chunks && st.chunks[st.man.id]) || {}, n = st.man.n; if (Object.keys(got).length < n) return;
+  let out = ''; for (let i = 0; i < n; i++) { if (got[i] == null) return; out += got[i]; }
+  if (out.length !== st.man.len || h53(out) !== st.man.hash || !isGifUrl(out)) return;
+  setGif(pub, kind, out); delete st.chunks[st.man.id];
+}
+function watchGif(pub) {
+  if (!pub) return;
+  ['pic', 'banner'].forEach(kind => {
+    const key = pub + '|' + kind; if (GIFSTATE[key]) return; GIFSTATE[key] = { man: null, chunks: {} };
+    const base = 'porch-v1/gif3/' + h53(pub) + '/' + kind;
+    listen(base + '/m', async rec => {
+      try { const b = rec && rec.sig && await SEA.verify(rec.sig, rec.p); if (!b || b.pub !== pub || b.kind !== kind) return; const st = GIFSTATE[key]; if (st.man && st.man.ts >= b.ts) return; st.man = b; if (!b.id) { setGif(pub, kind, ''); return; } gifTry(pub, kind); } catch (e) {}
+    });
+    listenHistory(base + '/c/', c => { if (!c || !c.id || typeof c.d !== 'string' || !(c.i >= 0)) return; const st = GIFSTATE[key]; (st.chunks[c.id] || (st.chunks[c.id] = {}))[c.i] = c.d; gifTry(pub, kind); });
+  });
 }
 
 $('serverAdd').onclick=()=>{closeDrawers();createServerUI();};
